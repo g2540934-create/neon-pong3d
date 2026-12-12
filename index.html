@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Ping-Pong 3D</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#070b1a;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:#e8f0ff}
+canvas{display:block;cursor:none;touch-action:none}
+#hud{position:fixed;top:14px;left:0;right:0;text-align:center;pointer-events:none}
+#sc{display:inline-block;padding:8px 26px;border-radius:40px;background:#0b1126cc;border:1px solid #2a3a7a;font-size:30px;font-weight:800;letter-spacing:4px;box-shadow:0 0 30px #2b5cff55}
+#msg{position:fixed;top:36%;left:0;right:0;text-align:center;font-size:56px;font-weight:800;text-shadow:0 0 24px #5ee7ff;pointer-events:none}
+#pw{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);width:min(420px,90vw);text-align:center;font-size:13px;color:#ffd27a;pointer-events:none}
+#pb{height:10px;margin-top:6px;border-radius:6px;background:#ffffff22;overflow:hidden}
+#pf{height:100%;width:0;background:linear-gradient(90deg,#34e6ff,#ff3d8b)}
+#spinfo{margin-top:5px;font-size:12px;color:#9ed8ff;letter-spacing:.3px}
+#tutBox{position:fixed;top:68px;left:50%;transform:translateX(-50%);width:min(640px,94vw);padding:14px 18px;border-radius:16px;background:rgba(10,17,42,.88);border:1px solid #3c54a8;box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 24px rgba(94,231,255,.16);backdrop-filter:blur(8px);z-index:10;display:none}
+#tutBox.show{display:block}
+.tutTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+#tutStepBadge{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:#1a2961;color:#5ee7ff;border:1px solid #3a54ad}
+#tutTitle{font-size:17px;font-weight:800;color:#fff;flex:1}
+#tutExit{padding:5px 11px;border-radius:9px;border:1px solid #485fa8;background:#141e44;color:#cbd8ff;font-size:12px;font-weight:700;cursor:pointer}
+#tutExit:hover{background:#20306b;color:#fff}
+#tutDesc{font-size:13.5px;line-height:1.5;color:#dbe7ff;margin-bottom:8px}
+.tutFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#tutGoal{font-size:12.5px;font-weight:700;color:#ffd27a}
+.tutBtns{display:flex;gap:8px}
+.tutBtn{padding:6px 12px;border-radius:9px;border:1px solid #435cb2;background:#192759;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.tutBtn:hover{background:#253980}
+#ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,20,.72);backdrop-filter:blur(6px)}
+#ui.hide{display:none}
+button.shopBtn{background:linear-gradient(90deg,#e59a16,#b84dff)}
+#shopUi{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,20,.82);backdrop-filter:blur(8px);z-index:20}
+#shopUi.show{display:flex}
+.shopCard{text-align:center;padding:30px 34px;border-radius:24px;background:linear-gradient(160deg,#131d42,#0a1026);border:1px solid #3c54a8;box-shadow:0 0 60px rgba(94,231,255,.22);max-width:92vw;width:480px}
+.shopHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.shopHeader h2{font-size:26px;letter-spacing:1px;background:linear-gradient(90deg,#5ee7ff,#ff5ecb);-webkit-background-clip:text;color:transparent}
+#shopClose{padding:8px 14px;border-radius:10px;border:1px solid #485fa8;background:#141e44;color:#e8f0ff;font-size:13px;font-weight:700;cursor:pointer}
+#shopClose:hover{background:#223475}
+
+#walletBar{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 14px;padding:7px 14px;border-radius:999px;background:#101b42;border:1px solid #3c56b0;color:#ffd86b;font-weight:800;font-size:14px;box-shadow:0 0 18px rgba(255,216,107,.16)}
+#shopTitle{font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:#9ed8ff;font-weight:800;margin:10px 0 6px;text-align:left}
+#paddleShop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;text-align:left}
+.padCard{padding:9px 10px;border-radius:12px;background:#0e1738;border:1px solid #2b3f85;display:flex;flex-direction:column;justify-content:space-between;gap:6px;transition:.15s}
+.padCard.selected{border-color:#5ee7ff;background:#142354;box-shadow:0 0 16px rgba(94,231,255,.22)}
+.padTop{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.padName{font-size:12.5px;font-weight:800;color:#fff}
+.padShapeTag{font-size:10px;padding:2px 6px;border-radius:999px;background:#1c2c66;color:#ffd27a;font-weight:700;white-space:nowrap}
+.padSpin{font-size:11px;color:#9ed8ff}
+.padAction{width:100%;padding:6px 8px;border:0;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(90deg,#2b6bff,#6f42ff)}
+.padAction.buy{background:linear-gradient(90deg,#f59e0b,#ff3d8b)}
+.padAction.activeBtn{background:#198754}
+.padAction:disabled{opacity:.45;cursor:not-allowed}
+
+.card{text-align:center;padding:34px 40px;border-radius:24px;background:linear-gradient(160deg,#121a3a,#0b1126);border:1px solid #2a3a7a;box-shadow:0 0 60px #2b5cff55;max-width:92vw;width:450px}
+h1{font-size:40px;letter-spacing:2px;background:linear-gradient(90deg,#5ee7ff,#ff5ecb);-webkit-background-clip:text;color:transparent}
+p{opacity:.75;margin:10px 0 20px;font-size:14px;line-height:1.5}
+button.mainBtn{display:block;width:100%;margin:10px 0;padding:15px;border:0;border-radius:14px;font-size:17px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(90deg,#2b6bff,#7a3bff);box-shadow:0 6px 24px #4a4bff66;transition:.15s}
+button.mainBtn:hover{transform:translateY(-2px);filter:brightness(1.15)}
+button:focus-visible,#botDifficulty:focus-visible{outline:2px solid #5ee7ff;outline-offset:3px}
+button.alt{background:linear-gradient(90deg,#ff3d8b,#ff8a3d)}
+button.tutStart{background:linear-gradient(90deg,#16b89a,#2b7bff)}
+button.ghost{background:#1a2250;box-shadow:none}
+#status{min-height:22px;margin-top:12px;font-size:14px;color:#8fd8ff}
+#botDifficulty{width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid #4056a5;border-radius:12px;background:#101a3c;color:#e8f0ff;font-size:15px;outline:none}
+.hint{margin:12px auto 0;color:#9eb4e8;font-size:12px;line-height:1.6}
+kbd{display:inline-block;padding:2px 7px;border:1px solid #5265a4;border-radius:5px;background:#101a3c;color:#fff;font-weight:700}
+canvas{outline:none}
+button.phoneBtn{background:linear-gradient(90deg,#00c6ff,#0072ff)}
+#phonePairBox{margin-top:12px;padding:12px 14px;border-radius:14px;background:#0c1534;border:1px solid #3550a8;display:none;text-align:center}
+#phonePairBox.show{display:block}
+.phoneCode{font-size:28px;font-weight:900;letter-spacing:6px;color:#5ee7ff;margin:6px 0}
+#phonePadUi{position:fixed;inset:0;display:none;flex-direction:column;justify-content:space-between;padding:18px;background:radial-gradient(circle at top,#162459,#060a18);z-index:30;user-select:none}
+#phonePadUi.show{display:flex}
+.phonePadHeader{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phonePadStatus{font-size:13px;font-weight:700;color:#9ed8ff}
+.phonePadCenter{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.phoneRadar{width:170px;height:170px;border-radius:50%;border:2px solid #3550a8;background:#0b122b;position:relative;box-shadow:0 0 35px rgba(94,231,255,.16)}
+.phoneDot{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#5ee7ff,#ff3d8b);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 18px #5ee7ff}
+.phonePadGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.phoneActBtn{padding:15px 12px;border-radius:14px;border:1px solid #4863bd;background:#152254;color:#fff;font-size:14px;font-weight:800;cursor:pointer}
+.phoneActBtn.primary{background:linear-gradient(90deg,#00c6ff,#0072ff);border:0}
+.phoneActBtn.warn{background:linear-gradient(90deg,#ff3d8b,#ff8a3d);border:0}
+
+</style>
+</head>
+<body>
+<div id="hud"><div id="sc">0 : 0</div><button id="wallExitBtn" type="button" style="display:none;pointer-events:auto;margin-left:12px;vertical-align:middle;padding:8px 14px;border-radius:999px;border:1px solid #3c54a8;background:#101a3ccc;color:#e8f0ff;font-size:13px;font-weight:700;cursor:pointer">✕ Menu</button></div>
+<div id="msg"></div>
+<div id="tutBox" role="region" aria-label="Samouczek z botem">
+  <div class="tutTop">
+    <span id="tutStepBadge">KROK 1/5</span>
+    <div id="tutTitle">Ruch postaci i rakietki</div>
+    <button id="tutExit" type="button">Zakończ</button>
+  </div>
+  <div id="tutDesc">Przesuwaj postać klawiszami <b>A / D</b> oraz <b>W / S</b> i celuj rakietką <b>myszką</b> (również nad głową), aby odbić piłkę od bota.</div>
+  <div class="tutFoot">
+    <div id="tutGoal">Cel: odbij piłkę 2 razy (0/2)</div>
+    <div class="tutBtns">
+      <button id="tutPrev" class="tutBtn" type="button">← Poprzedni</button>
+      <button id="tutNext" class="tutBtn" type="button">Następny →</button>
+    </div>
+  </div>
+</div>
+<div id="pw">
+  <span id="pt">Rusz myszką, żeby wziąć zamach</span>
+  <div id="pb"><div id="pf"></div></div>
+  <div id="spinfo">Rotacja: 0.0</div>
+</div>
+<div id="rulesUi" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,20,.82);backdrop-filter:blur(8px);z-index:21" role="dialog" aria-modal="true" aria-label="Zasady gry">
+  <div class="shopCard" style="width:520px;text-align:left">
+    <div class="shopHeader">
+      <h2>📜 ZASADY GRY</h2>
+      <button id="rulesClose" type="button" style="padding:8px 14px;border-radius:10px;border:1px solid #485fa8;background:#141e44;color:#e8f0ff;font-size:13px;font-weight:700;cursor:pointer">✕ Zamknij</button>
+    </div>
+    <ul style="padding-left:18px;font-size:13.5px;line-height:1.65;color:#dbe7ff;display:flex;flex-direction:column;gap:8px">
+      <li><b>1. Serwis (PPM):</b> Podrzuć piłkę prawym przyciskiem myszy i uderz tak, aby najpierw odbiła się od <b>Twojej połowy</b>, przeleciała nad siatką i trafiła w <b>połowę przeciwnika</b>.</li>
+      <li><b>2. Wymiana i lot na podłogę:</b> Po jednym odbiciu od połowy przeciwnika gra toczy się dalej — punkt zdobywasz dopiero wtedy, gdy piłka <b>spadnie na podłogę</b> (lub odbije się 2 razy na stole przeciwnika), a przeciwnik jej nie przebije.</li>
+      <li><b>3. Brak przebicia z powietrza nad stołem:</b> Nie wolno odbijać piłki nad stołem przed jej kontaktem z Twoją połową (wolej nad stołem jest zabroniony).</li>
+      <li><b>4. Aut i siatka:</b> Jeśli piłka po Twoim uderzeniu trafi w siatkę, we własną połowę (poza serwisem) albo poleci prosto na podłogę bez trafienia w połowę rywala — punkt dostaje przeciwnik.</li>
+      <li><b>5. Wygrana seta:</b> Gramy do <b>11 punktów</b> (z przewagą 2 punktów przy 10:10).</li>
+    </ul>
+  </div>
+</div>
+<div id="shopUi" role="dialog" aria-modal="true" aria-label="Sklep rakietek">
+  <div class="shopCard">
+    <div class="shopHeader">
+      <h2>🛒 SKLEP RAKIETEK</h2>
+      <button id="shopClose" type="button">✕ Zamknij</button>
+    </div>
+    <div id="walletBar" style="margin-bottom:12px">🪙 Coiny: <span id="shopCoinCount">0</span></div>
+    <p style="margin:0 0 14px;font-size:13px;opacity:.82">Wybierz posiadaną rakietkę lub kup nową za coiny. Każda kolejna daje mocniejsze podkręcenie, a <b>Sześciokąt HEX</b> ma największy spin.</p>
+    <div id="paddleShop" aria-label="Wybór i sklep rakietek"></div>
+  </div>
+</div>
+<div id="ui"><div class="card">
+  <h1>NEON PONG 3D</h1>
+  <div id="walletBar">🪙 Coiny: <span id="coinCount">0</span></div>
+  <p>Poruszaj postacią klawiszami <b>A / D</b> (na boki) oraz <b>W / S</b> (do przodu i do tyłu), rakietką steruj <b>kursorem myszy</b> (także wysoko nad głową!), a <b>nadgarstkiem obracaj klawiszami R / F</b> (lub przytrzymując <b>PPM</b> podczas wymiany i ruszając myszą), a przy serwisie <b>PPM podrzuca piłkę</b>. Łokieć zginasz klawiszami <b>Q / E</b>, a <b>kółkiem myszy (scroll)</b> zmieniasz kamerę aż do widoku pierwszej osoby. Wygrana z botem daje coiny!</p>
+  <select id="botDifficulty" aria-label="Poziom trudności bota">
+    <option value="easy">🤖 Bot łatwy (+15 🪙)</option>
+    <option value="normal" selected>🤖 Bot normalny (+25 🪙)</option>
+    <option value="hard">🔥 Bot trudny (+40 🪙)</option>
+  </select>
+  <button id="bWall" class="mainBtn" style="background:linear-gradient(90deg,#00b4d8,#0077b6)">🧱 Trening ze ścianą</button>
+  <button id="bTut" class="mainBtn tutStart">🎓 Samouczek z botem</button>
+  <button id="bBot" class="mainBtn">🤖 Graj z botem (1 Gracz)</button>
+  <button id="bPhone" class="mainBtn phoneBtn">📱 Połącz telefon jako paletkę</button>
+  <button id="bShop" class="mainBtn shopBtn">🛒 Sklep rakietek</button>
+  <button id="bRules" class="mainBtn ghost">📜 Zasady gry</button>
+  <div id="phonePairBox">
+    <div style="font-size:12px;color:#9ed8ff;font-weight:700">KOD PAROWANIA TELEFONU</div>
+    <div id="phoneRoomCode" class="phoneCode">----</div>
+    <div id="phonePairStatus" style="font-size:12.5px;color:#dbe7ff;margin-bottom:8px">Otwórz tę grę na telefonie, wybierz „📱 Kontroler (Paletka)” i wpisz kod.</div>
+    <button id="bPhoneCancel" type="button" class="tutBtn" style="width:100%">Anuluj parowanie</button>
+  </div>
+  <div id="status"></div>
+  <div class="hint"><b>Komputer (1 Gracz):</b> <kbd>A</kbd>/<kbd>D</kbd> lub <kbd>W</kbd>/<kbd>S</kbd> = Ruch · <b>Mysz</b> lub <b>Telefon</b> = Rakietka · <kbd>R</kbd>/<kbd>F</kbd> lub <b>PPM</b> = Nadgarstek · <kbd>Q</kbd>/<kbd>E</kbd> = Łokieć · <kbd>Spacja</kbd> = Skok · <b>Scroll</b> = Kamera FPP/TPP</div>
+</div></div>
+
+<div id="phonePadUi" role="dialog" aria-label="Telefon jako paletka">
+  <div class="phonePadHeader">
+    <span style="font-weight:900;color:#5ee7ff">📱 PALETKA 3D</span>
+    <span id="phonePadStatus" class="phonePadStatus">Wpisz kod z komputera</span>
+    <button id="phonePadExit" type="button" class="tutExit">Wyjdź</button>
+  </div>
+  <div class="phonePadCenter">
+    <div id="phoneJoinForm" style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px">
+      <input id="phoneCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="Kod z PC (np. 4821)" style="padding:14px;border-radius:12px;border:1px solid #4863bd;background:#0b122b;color:#fff;font-size:20px;font-weight:800;text-align:center;letter-spacing:4px">
+      <button id="phoneConnectBtn" type="button" class="phoneActBtn primary">Połącz z komputerem</button>
+    </div>
+    <div id="phoneLiveControls" style="display:none;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:360px">
+      <div class="phoneRadar"><div id="phoneDot" class="phoneDot"></div></div>
+      <div id="phoneSensorReadout" style="font-size:12px;color:#9ed8ff">Obracaj i przesuwaj telefon jak rakietkę</div>
+    </div>
+  </div>
+  <div class="phonePadGrid">
+    <button id="phoneCalBtn" type="button" class="phoneActBtn">🎯 Kalibracja środka</button>
+    <button id="phoneServeBtn" type="button" class="phoneActBtn primary">🎾 Podrzut serwisu</button>
+    <button id="phoneFlatBtn" type="button" class="phoneActBtn">🏓 Paletka płasko</button>
+    <button id="phoneJumpBtn" type="button" class="phoneActBtn warn">⬆️ Skok (Ścina)</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const R=.03,HL=1.37,HW=.7625,TH=.76,NH=.1525,PZ=1.85,WIN=11,D=[1,-1],REACH=1.45;
+const LEG_HALF=.03,LEG_X=HW-.1,LEG_Z=HL-.2,TABLE_TOP_THICK=.04;
+// Promień zewnętrznego okręgu areny (bariery tylko na tym okręgu — pełne pole w środku jest wolne)
+const ARENA_RADIUS=6.4,BODY_MAX_R=ARENA_RADIUS-.32;
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ui=$('ui'),st=$('status'),bTut=$('bTut'),bBot=$('bBot');
+const botDifficulty=$('botDifficulty');
+const tutBox=$('tutBox'),tutStepBadge=$('tutStepBadge'),tutTitle=$('tutTitle'),tutDesc=$('tutDesc'),tutGoal=$('tutGoal');
+// bz = przesunięcie postaci w głąb/od stołu; flex = ugięcie łokcia; wrist = obrót nadgarstka (-1..1), wspin = prędkość obrotu nadgarstka
+const mkPad=z=>({bx:0,bz:0,bvx:0,bvz:0,jumpY:0,jumpVy:0,grounded:true,x:0,y:1.05,z,px:0,py:1.05,vx:0,vy:0,sp:0,cd:0,flex:.25,wrist:0,wspin:0,flat:false});
+// b.sx = rotacja boczna (sidespin), b.sy = rotacja góra/dół (topspin / backspin)
+let G={pad:[mkPad(PZ),mkPad(-PZ)],b:{x:0,y:1.1,z:0,vx:0,vy:0,vz:0,sx:0,sy:0},score:[0,0],ph:'menu',tm:0,srv:0,hitter:0,bn:0,mw:-1,pz:0,tossActive:false,serveTimer:0,ownHalfBounced:[false,false],isServeHit:false,serveOwnBounced:false,oppBounces:0,lastBounceSide:-1,consecutiveBounces:0};
+let mode=null,me=0,ev=[],shake=0,lastPw=0,lastSpin=0,botErr=0,botServePlan=null;
+let difficulty='normal';
+// camZoom: 0 = widok zza pleców (TPP), 1 = widok z oczu postaci (pierwsza osoba / FPP)
+let camZoom=0,targetCamZoom=0;
+const keys=Object.create(null);
+const pointer={nx:0,ny:0,active:false,rmb:false,lastX:0,lastY:0,lastRmbTime:0};
+
+/* ---------- samouczek z botem ---------- */
+const TUT_STEPS=[
+  {
+    title:'1. Podstawowe odbijanie i ruch z botem',
+    desc:'Poruszaj postacią klawiszami <b>A / D</b> (boki) oraz <b>W / S</b> (przód/tył) i ustawiaj rakietkę <b>kursorem myszy</b> (także wysoko nad głową), aby odbijać piłki z botem.',
+    target:2,
+    unit:'odbicia',
+    metric:()=>tutState.hits
+  },
+  {
+    title:'2. Wykorzystanie odwróconej siły (lekkie vs szybkie)',
+    desc:'W tej grze <b>lekki/wolniejszy ruch</b> daje mocniejszy strzał w głąb stołu, a <b>szybki/mocny ruch</b> daje słabsze, krótsze odbicie. Odbij piłkę, aby sprawdzić oba style!',
+    target:2,
+    unit:'odbicia',
+    metric:()=>tutState.hits
+  },
+  {
+    title:'3. Podkręcanie piłki nadgarstkiem (R / F lub PPM)',
+    desc:'Obracaj nadgarstkiem klawiszami <b>R / F</b> albo przytrzymując <b>PPM</b> i ruszając myszą. Podkręcona piłka zakrzywia tor lotu i zmienia odbicie na stole!',
+    target:1.2,
+    unit:'rotacji',
+    metric:()=>tutState.maxSpin
+  },
+  {
+    title:'4. Praca łokciem (Q / E) i gra nad głową',
+    desc:'Zginaj i prostuj łokieć klawiszami <b>Q / E</b> lub podnieś rakietkę wysoko nad głowę myszką i odbij piłkę od bota.',
+    target:1,
+    unit:'odbicie',
+    metric:()=>tutState.elbowHits
+  },
+  {
+    title:'5. Kamera (Scroll) i sparing z botem',
+    desc:'Przewiń <b>kółkiem myszy (scroll)</b>, aby zmienić kamerę (od widoku zza pleców po widok pierwszej osoby) i odbij jeszcze piłkę z botem.',
+    target:1,
+    unit:'odbicie',
+    metric:()=>tutState.camHits
+  }
+];
+let tutActive=false,tutIdx=0;
+let tutState={hits:0,maxSpin:0,elbowHits:0,camHits:0,sawCamChange:false,stepAdvanceTimer:0};
+
+function resetTutMetrics(){
+  tutState={hits:0,maxSpin:0,elbowHits:0,camHits:0,sawCamChange:false,stepAdvanceTimer:0};
+}
+
+function renderTutHud(){
+  if(!tutActive)return;
+  const stp=TUT_STEPS[tutIdx];
+  const cur=stp.metric();
+  tutStepBadge.textContent='KROK '+(tutIdx+1)+'/'+TUT_STEPS.length;
+  tutTitle.textContent=stp.title;
+  tutDesc.innerHTML=stp.desc;
+  const fmtCur=stp.unit==='rotacji'?Math.min(stp.target,cur).toFixed(1):Math.min(stp.target,Math.floor(cur));
+  const fmtTarget=stp.unit==='rotacji'?stp.target.toFixed(1):stp.target;
+  tutGoal.textContent='Cel: '+fmtCur+' / '+fmtTarget+' ('+stp.unit+')'+(cur>=stp.target?' ✓ Zaliczono!':'');
+  $('tutPrev').disabled=tutIdx===0;
+  $('tutNext').textContent=tutIdx===TUT_STEPS.length-1?'Graj z botem →':'Następny →';
+}
+
+function setTutStep(idx,keepBall=false){
+  tutIdx=clamp(idx,0,TUT_STEPS.length-1);
+  resetTutMetrics();
+  if(!keepBall){
+    G.ph='serve';G.srv=0;G.tm=0.8;G.hitter=0;G.bn=0;
+  }
+  renderTutHud();
+}
+
+function startTutorial(){
+  begin('bot','normal');
+  tutActive=true;
+  tutBox.classList.add('show');
+  setTutStep(0,true);
+}
+
+function exitTutorial(goBot=false){
+  const wasTut=tutActive;
+  tutActive=false;
+  tutBox.classList.remove('show');
+  if(!wasTut)return;
+  if(goBot){
+    begin('bot',botDifficulty.value);
+  }else{
+    toMenu('');
+  }
+}
+
+$('tutExit').onclick=()=>exitTutorial(false);
+$('tutPrev').onclick=()=>setTutStep(tutIdx-1,false);
+$('tutNext').onclick=()=>{
+  if(tutIdx>=TUT_STEPS.length-1)exitTutorial(true);
+  else setTutStep(tutIdx+1,false);
+};
+
+window.addEventListener('contextmenu',e=>{if(mode)e.preventDefault()});
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(['a','d','w','s','q','e','r','f','arrowleft','arrowright','arrowup','arrowdown',' '].includes(k)){
+    keys[k]=true;
+    e.preventDefault();
+  }
+},true);
+window.addEventListener('keyup',e=>{
+  const k=e.key.toLowerCase();
+  keys[k]=false;
+},true);
+window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);pointer.rmb=false});
+window.addEventListener('wheel',e=>{
+  if(!mode)return;
+  const prevZoom=targetCamZoom;
+  targetCamZoom=clamp(targetCamZoom+(e.deltaY<0?.16:-.16),0,1);
+  if(tutActive && Math.abs(targetCamZoom-prevZoom)>1e-4){
+    tutState.sawCamChange=true;
+    renderTutHud();
+  }
+},{passive:true});
+
+function updatePointer(clientX,clientY){
+  if(pointer.rmb){
+    const dx=(clientX-pointer.lastX)/Math.max(120,innerWidth*.22);
+    const dy=(clientY-pointer.lastY)/Math.max(120,innerHeight*.22);
+    const p=G.pad[me];
+    p.wrist=clamp(p.wrist+dx*1.4,-1,1);
+    p.wspin=clamp(p.wspin+(dx*18-dy*14),-8,8);
+  }
+  pointer.lastX=clientX;
+  pointer.lastY=clientY;
+  pointer.nx=clamp((clientX/innerWidth)*2-1,-1,1);
+  pointer.ny=clamp(-((clientY/innerHeight)*2-1),-1,1);
+  pointer.active=true;
+}
+window.addEventListener('pointermove',e=>updatePointer(e.clientX,e.clientY));
+window.addEventListener('pointerdown',e=>{
+  if(e.button===2){
+    const now=performance.now();
+    const isDoubleRmb=(now - pointer.lastRmbTime) < 360;
+    pointer.lastRmbTime=now;
+    pointer.rmb=true;
+    if(mode && isDoubleRmb){
+      const p=G.pad[me];
+      p.flat=!p.flat;
+      beep(p.flat?340:520,.08,.16);
+    }else if(mode && G.ph==='serve' && G.srv===me && !G.tossActive){
+      tossServeBall(me);
+    }
+  }
+  pointer.lastX=e.clientX;
+  pointer.lastY=e.clientY;
+  updatePointer(e.clientX,e.clientY);
+});
+window.addEventListener('pointerup',e=>{
+  if(e.button===2)pointer.rmb=false;
+});
+
+/* ---------- dźwięk ---------- */
+let AC,lastBeepT=0;function beep(f,d=.07,v=.12){try{const nowMs=performance.now();if(nowMs-lastBeepT<55)return;lastBeepT=nowMs;AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume().catch(()=>{});const t0=AC.currentTime;const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(Math.min(v,.18),t0);g.gain.exponentialRampToValueAtTime(.0008,t0+d);o.connect(g).connect(AC.destination);o.start(t0);o.stop(t0+d+.01)}catch(e){}}
+function fx(pw,spn=0){lastPw=pw;lastSpin=spn;shake=Math.min(.075,pw/180);beep(240+pw*28+Math.abs(spn)*22,.09,.2)}
+
+/* ---------- scena 3D ---------- */
+const rd=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
+rd.outputEncoding=THREE.sRGBEncoding;rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=1.12;
+document.body.prepend(rd.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x070b1a);sc.fog=new THREE.Fog(0x070b1a,9,28);
+const cam=new THREE.PerspectiveCamera(62,1,.05,60);
+function resize(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+window.addEventListener('resize',resize);resize();
+sc.add(new THREE.HemisphereLight(0x8fb4ff,0x101830,.7));
+const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(2,6,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:15});sc.add(sun);
+[[0xff3d8b,-3,3,-2],[0x34e6ff,3,3,2]].forEach(([c,x,y,z])=>{const l=new THREE.PointLight(c,.9,12);l.position.set(x,y,z);sc.add(l)});
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o));
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),mat(0x0c1330,{roughness:.35,metalness:.3}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
+const gr=new THREE.GridHelper(40,80,0x2f6bff,0x15235a);gr.position.y=.002;sc.add(gr);
+[[-HW,TH+.025,0],[HW,TH+.025,0]].forEach(([x,y,z])=>{
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,2*HL+.05),new THREE.MeshBasicMaterial({color:x<0?0xff3d8b:0x34e6ff}));
+  edge.position.set(x,y,z);sc.add(edge);
+});
+const starGeo=new THREE.BufferGeometry(),starPos=[];
+for(let i=0;i<180;i++)starPos.push((Math.random()-.5)*24,1+Math.random()*9,(Math.random()-.5)*24);
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x8db8ff,size:.025,transparent:true,opacity:.65}));
+sc.add(stars);
+
+// Bariera wyłącznie na zewnętrznym okręgu areny — wewnętrzne pole jest całkowicie otwarte i wolne
+const outerRing=new THREE.Mesh(new THREE.TorusGeometry(ARENA_RADIUS,.045,12,96),new THREE.MeshBasicMaterial({color:0x34e6ff}));
+outerRing.rotation.x=Math.PI/2;outerRing.position.y=.025;sc.add(outerRing);
+
+const wallSegs=48;
+for(let i=0;i<wallSegs;i++){
+  const a0=(i/wallSegs)*Math.PI*2,a1=((i+1)/wallSegs)*Math.PI*2;
+  const mid=(a0+a1)/2,segLen=2*ARENA_RADIUS*Math.sin(Math.PI/wallSegs)+.02;
+  const wall=new THREE.Mesh(
+    new THREE.BoxGeometry(segLen,.52,.04),
+    mat(i%2?0x1f3f99:0x2b1d66,{emissive:i%2?0x112b77:0x28104a,emissiveIntensity:.35,roughness:.3})
+  );
+  wall.position.set(Math.cos(mid)*ARENA_RADIUS,.26,Math.sin(mid)*ARENA_RADIUS);
+  wall.rotation.y=-mid+Math.PI/2;
+  wall.castShadow=true;wall.receiveShadow=true;
+  sc.add(wall);
+}
+
+const cvT=document.createElement('canvas');cvT.width=300;cvT.height=540;const tc=cvT.getContext('2d');
+tc.fillStyle='#1a4fd6';tc.fillRect(0,0,300,540);tc.strokeStyle='#fff';tc.lineWidth=8;tc.strokeRect(4,4,292,532);tc.lineWidth=4;tc.beginPath();tc.moveTo(150,0);tc.lineTo(150,540);tc.stroke();tc.beginPath();tc.moveTo(0,270);tc.lineTo(300,270);tc.stroke();
+const tabTop=new THREE.Mesh(new THREE.PlaneGeometry(2*HW,2*HL),mat(0xffffff,{map:new THREE.CanvasTexture(cvT),roughness:.35}));tabTop.rotation.x=-Math.PI/2;tabTop.position.y=TH+.001;tabTop.receiveShadow=true;sc.add(tabTop);
+const tb=new THREE.Mesh(new THREE.BoxGeometry(2*HW,.04,2*HL),mat(0x12348f));tb.position.y=TH-.02;tb.castShadow=true;sc.add(tb);
+[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,TH,.06),mat(0x222a44));l.position.set(a*(HW-.1),TH/2,b*(HL-.2));l.castShadow=true;sc.add(l)});
+const cn=document.createElement('canvas');cn.width=128;cn.height=16;const nc=cn.getContext('2d');nc.fillStyle='#ffffff';nc.fillRect(0,0,128,3);nc.strokeStyle='#ffffffaa';for(let i=0;i<128;i+=4){nc.beginPath();nc.moveTo(i,0);nc.lineTo(i,16);nc.stroke()}for(let j=3;j<16;j+=4){nc.beginPath();nc.moveTo(0,j);nc.lineTo(128,j);nc.stroke()}
+const net=new THREE.Mesh(new THREE.PlaneGeometry(2*HW+.3,NH),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cn),transparent:true,side:2}));net.position.set(0,TH+NH/2,0);sc.add(net);
+[-1,1].forEach(s=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.03,NH+.03,.03),mat(0xcccccc));p.position.set(s*(HW+.15),TH+NH/2,0);sc.add(p)});
+
+// Ściana treningowa (aktywna wyłącznie w trybie 'wall')
+const WALL_Z = -HL - 0.16;
+const trainWallGroup = new THREE.Group();
+trainWallGroup.visible = false;
+const wallBoard = new THREE.Mesh(
+  new THREE.BoxGeometry(2.6, 1.55, 0.08),
+  mat(0x132863, {emissive: 0x0e2a78, emissiveIntensity: 0.45, roughness: 0.25})
+);
+wallBoard.position.set(0, TH + 0.72, WALL_Z);
+wallBoard.castShadow = true;
+wallBoard.receiveShadow = true;
+trainWallGroup.add(wallBoard);
+
+const wallFrame = new THREE.Mesh(
+  new THREE.BoxGeometry(2.68, 1.63, 0.05),
+  new THREE.MeshBasicMaterial({color: 0x34e6ff, wireframe: true})
+);
+wallFrame.position.copy(wallBoard.position);
+trainWallGroup.add(wallFrame);
+
+// Celownik / strefa trafienia na ścianie treningowej
+const targetRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.18, 0.24, 32),
+  new THREE.MeshBasicMaterial({color: 0xff3d8b, side: 2})
+);
+targetRing.position.set(0, TH + 0.56, WALL_Z + 0.045);
+trainWallGroup.add(targetRing);
+const targetDot = new THREE.Mesh(
+  new THREE.CircleGeometry(0.08, 24),
+  new THREE.MeshBasicMaterial({color: 0x5ee7ff, side: 2})
+);
+targetDot.position.set(0, TH + 0.56, WALL_Z + 0.046);
+trainWallGroup.add(targetDot);
+sc.add(trainWallGroup);
+
+// Piłka z wyraźnym paskiem rotacji, aby podkręcenie było widoczne w locie
+const cvB=document.createElement('canvas');cvB.width=128;cvB.height=64;const bc=cvB.getContext('2d');
+bc.fillStyle='#fff2d0';bc.fillRect(0,0,128,64);
+bc.fillStyle='#ff3d8b';bc.fillRect(0,22,128,20);
+bc.fillStyle='#34e6ff';bc.fillRect(0,0,128,8);bc.fillRect(0,56,128,8);
+const ball=new THREE.Mesh(new THREE.SphereGeometry(R,24,18),mat(0xffffff,{map:new THREE.CanvasTexture(cvB),emissive:0x664411,roughness:.28}));
+ball.castShadow=true;sc.add(ball);
+const bl=new THREE.PointLight(0xffc870,.8,2.8);ball.add(bl);
+const trail=[];
+for(let i=0;i<8;i++){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(R*(.72-i*.065),10,8),
+    new THREE.MeshBasicMaterial({color:0xffb85c,transparent:true,opacity:.34*(1-i/8),depthWrite:false}));
+  sc.add(m);trail.push(m);
+}
+const trailPoints=[];
+const skin=0xf1c27d;
+function limb(m,a,b){m.position.copy(a).add(b).multiplyScalar(.5);const d=b.clone().sub(a);m.scale.set(1,d.length(),1);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
+
+// Dwuczłonowa kinematyka odwrotna (2-bone IK) z pełnym zasięgiem także wysoko nad głową
+function solveElbow(shoulder,hand,L1,L2,poleDir){
+  const diff=hand.clone().sub(shoulder);
+  const maxReach=(L1+L2)*.999;
+  const minReach=Math.abs(L1-L2)+.02;
+  const dist=clamp(diff.length(),minReach,maxReach);
+  const dir=diff.lengthSq()>1e-6?diff.normalize():new THREE.Vector3(0,1,0);
+
+  // Prawo cosinusów: odległość rzutu łokcia na odcinek bark->dłoń oraz wysokość trójkąta
+  const a=(L1*L1-L2*L2+dist*dist)/(2*dist);
+  const h=Math.sqrt(Math.max(0,L1*L1-a*a));
+
+  // Wektor kierunkowy łokcia prostopadły do osi bark->dłoń
+  const ortho=poleDir.clone().sub(dir.clone().multiplyScalar(poleDir.dot(dir)));
+  if(ortho.lengthSq()<1e-6)ortho.set(0,1,0);
+  ortho.normalize();
+
+  return shoulder.clone().addScaledVector(dir,a).addScaledVector(ortho,h);
+}
+
+function person(shirt,paddleCol){
+  const g=new THREE.Group(),add=(geo,c,x,y,z,p=g)=>{const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m};
+  add(new THREE.CylinderGeometry(.2,.17,.6,16),shirt,0,1.3,0);
+  add(new THREE.SphereGeometry(.13,16,16),skin,0,1.72,0);
+  add(new THREE.SphereGeometry(.14,16,10,0,6.3,0,1.5),0x2a1a10,0,1.75,0);
+  add(new THREE.CylinderGeometry(.09,.08,.85,10),0x222a44,-.09,.42,0);
+  add(new THREE.CylinderGeometry(.09,.08,.85,10),0x222a44,.09,.42,0);
+  add(new THREE.BoxGeometry(.1,.06,.2),0xffffff,-.09,.03,.04);add(new THREE.BoxGeometry(.1,.06,.2),0xffffff,.09,.03,.04);
+  sc.add(g);
+
+  const seg=(rTop,rBot)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBot,1,12),mat(skin));m.castShadow=true;sc.add(m);return m};
+  const joint=(r)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),mat(skin));m.castShadow=true;sc.add(m);return m};
+
+  // Prawa ręka (grająca): ramię, przegub łokciowy, przedramię i nadgarstek
+  const upperArm=seg(.052,.045);
+  const elbowJoint=joint(.046);
+  const foreArm=seg(.044,.036);
+  const wristJoint=joint(.038);
+
+  // Lewa ręka (balansująca) również dwuczłonowa ze zgiętym łokciem dla realizmu
+  const lUpper=seg(.05,.043);
+  const lElbow=joint(.044);
+  const lFore=seg(.042,.035);
+
+  const pg=new THREE.Group();
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.014,24),mat(paddleCol,{emissive:paddleCol,emissiveIntensity:.35}));disc.rotation.x=Math.PI/2;disc.castShadow=true;pg.add(disc);
+  // Pasek na rakietce pokazujący kąt obrotu nadgarstka
+  const accent=new THREE.Mesh(new THREE.BoxGeometry(.14,.018,.018),new THREE.MeshBasicMaterial({color:0xffd27a}));accent.position.set(0,0,.004);pg.add(accent);
+  add(new THREE.BoxGeometry(.025,.1,.02),0xc8935a,0,-.12,0,pg);sc.add(pg);
+  return{g,upperArm,elbowJoint,foreArm,wristJoint,lUpper,lElbow,lFore,pg,bx:0,bz:0}
+}
+const P=[person(0xff3d6e,0xff3d6e),person(0x2de2ff,0x2de2ff)];
+const PADDLES=[
+  {id:'round_basic',name:'Klasyk',shape:'circle',sides:0,cost:0,spinMult:1.0,color:0xff3d6e,accent:0xffd27a},
+  {id:'aero_oval',name:'Aero Spin',shape:'oval',sides:0,cost:25,spinMult:1.35,color:0x34e6ff,accent:0x7effb2},
+  {id:'penta_strike',name:'Pięciokąt',shape:'poly',sides:5,cost:50,spinMult:1.7,color:0xff8a3d,accent:0xffe46b},
+  {id:'hexa_nova',name:'Sześciokąt HEX',shape:'poly',sides:6,cost:85,spinMult:2.25,color:0xb84dff,accent:0x5ee7ff}
+];
+const STORAGE_KEY='neonpong3d_paddles_v1';
+function loadWallet(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+    const coins=typeof raw.coins==='number'&&raw.coins>=0?Math.floor(raw.coins):0;
+    const owned=Array.isArray(raw.owned)&&raw.owned.length?raw.owned.filter(id=>PADDLES.some(x=>x.id===id)):['round_basic'];
+    if(!owned.includes('round_basic'))owned.unshift('round_basic');
+    const equipped=PADDLES.some(x=>x.id===raw.equipped)&&owned.includes(raw.equipped)?raw.equipped:'round_basic';
+    return{coins,owned,equipped};
+  }catch(_){
+    return{coins:0,owned:['round_basic'],equipped:'round_basic'};
+  }
+}
+let wallet=loadWallet();
+function saveWallet(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(wallet))}catch(_){}
+}
+function getEquippedPaddle(){
+  return PADDLES.find(x=>x.id===wallet.equipped)||PADDLES[0];
+}
+function buildPaddleMesh(def,isPlayerSide){
+  const grp=new THREE.Group();
+  let bladeGeo;
+  if(def.shape==='poly'){
+    const r=.102,s=new THREE.Shape();
+    for(let i=0;i<def.sides;i++){
+      const a=(i/def.sides)*Math.PI*2 - Math.PI/2;
+      const px=Math.cos(a)*r,py=Math.sin(a)*r;
+      if(i===0)s.moveTo(px,py);else s.lineTo(px,py);
+    }
+    s.closePath();
+    bladeGeo=new THREE.ExtrudeGeometry(s,{depth:.014,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2});
+    bladeGeo.center();
+  }else if(def.shape==='oval'){
+    bladeGeo=new THREE.CylinderGeometry(.088,.088,.014,28);
+    bladeGeo.scale(1.18,.86,1);
+    bladeGeo.rotateX(Math.PI/2);
+  }else{
+    bladeGeo=new THREE.CylinderGeometry(.09,.09,.014,24);
+    bladeGeo.rotateX(Math.PI/2);
+  }
+  const col=isPlayerSide?def.color:0x2de2ff;
+  const blade=new THREE.Mesh(bladeGeo,mat(col,{emissive:col,emissiveIntensity:.38}));
+  blade.castShadow=true;
+  grp.add(blade);
+  const accent=new THREE.Mesh(new THREE.BoxGeometry(.14,.018,.02),new THREE.MeshBasicMaterial({color:def.accent}));
+  accent.position.set(0,0,.006);
+  grp.add(accent);
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(.025,.1,.02),mat(0xc8935a));
+  handle.position.set(0,-.12,0);
+  handle.castShadow=true;
+  grp.add(handle);
+  return grp;
+}
+function applyPaddleVisuals(){
+  const myDef=getEquippedPaddle();
+  P.forEach((p,idx)=>{
+    const old=p.pg;
+    const next=buildPaddleMesh(idx===me?myDef:PADDLES[0],idx===me);
+    next.position.copy(old.position);
+    next.rotation.copy(old.rotation);
+    sc.remove(old);
+    sc.add(next);
+    p.pg=next;
+  });
+}
+function renderShop(){
+  $('coinCount').textContent=wallet.coins;
+  if($('shopCoinCount'))$('shopCoinCount').textContent=wallet.coins;
+  const box=$('paddleShop');
+  if(!box)return;
+  box.innerHTML='';
+  PADDLES.forEach(def=>{
+    const owned=wallet.owned.includes(def.id);
+    const active=wallet.equipped===def.id;
+    const canBuy=wallet.coins>=def.cost;
+    const shapeLabel=def.sides===6?'6-KĄT':def.sides===5?'5-KĄT':def.shape==='oval'?'OWAL':'OKRĄG';
+    const card=document.createElement('div');
+    card.className='padCard'+(active?' selected':'');
+    card.innerHTML=
+      '<div class="padTop"><span class="padName">'+def.name+'</span><span class="padShapeTag">'+shapeLabel+'</span></div>'+
+      '<div class="padSpin">Podkręcenie: <b>x'+def.spinMult.toFixed(2)+'</b> · '+(def.cost===0?'Startowa':def.cost+' 🪙')+'</div>';
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='padAction'+(active?' activeBtn':owned?'':' buy');
+    if(active){
+      btn.textContent='✓ Wybrana';
+      btn.disabled=true;
+    }else if(owned){
+      btn.textContent='Wybierz';
+      btn.onclick=()=>{
+        wallet.equipped=def.id;
+        saveWallet();
+        applyPaddleVisuals();
+        renderShop();
+        beep(580,.07);
+      };
+    }else{
+      btn.textContent='Kup ('+def.cost+' 🪙)';
+      btn.disabled=!canBuy;
+      btn.onclick=()=>{
+        if(wallet.coins<def.cost)return;
+        wallet.coins-=def.cost;
+        wallet.owned.push(def.id);
+        wallet.equipped=def.id;
+        saveWallet();
+        applyPaddleVisuals();
+        renderShop();
+        beep(740,.11);
+      };
+    }
+    card.appendChild(btn);
+    box.appendChild(card);
+  });
+}
+function awardWinCoins(amount){
+  wallet.coins+=amount;
+  saveWallet();
+  renderShop();
+}
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+function clampToCircle(x,z,maxR){
+  const r=Math.hypot(x,z);
+  if(r<=maxR||r<1e-6)return{x,z};
+  const s=maxR/r;
+  return{x:x*s,z:z*s};
+}
+
+function placePlayers(){
+  P.forEach((p,s)=>{
+    const pad=G.pad[s],d=D[s];
+    p.bx+=(pad.bx-p.bx)*.55;
+    p.bz+=(pad.bz-p.bz)*.55;
+    const bodyPos=clampToCircle(p.bx,d*2.4+p.bz,BODY_MAX_R);
+    const jy=pad.jumpY||0;
+    p.g.position.set(bodyPos.x,jy,bodyPos.z);
+    p.g.rotation.y=s?Math.PI:0;
+
+    // Wychylenie rakietki w prawo (od prawego barku na zewnątrz) oraz uniesienie nad głowę
+    const rightExtend=clamp((pad.x-(bodyPos.x+.18*d))*d,0,1.25);
+    const extendRatio=clamp(rightExtend/.95,0,1);
+    const overheadRatio=clamp((pad.y-1.45)/.95,0,1);
+
+    // Przy sięganiu daleko w prawo lub wysoko nad głowę ręka prostuje łokieć i nie cofa się sztucznie w Z
+    // Pozycja bazowa postaci to `bodyPos.z` (z uwzględnieniem `p.bz`), więc używamy `bodyPos.z - d * .42` zamiast podwójnego dodawania `p.bz`
+    const effectiveFlex=pad.flex*(1-extendRatio*.85)*(1-overheadRatio*.75);
+    const zPull=effectiveFlex*.16*(1-overheadRatio) - extendRatio*.10;
+    const effectiveZ=(bodyPos.z - d*.42) + d*zPull;
+
+    // Obrót nadgarstka (pad.wrist: -1..+1) oraz tryb płaskiej paletki (2x PPM: pad.flat)
+    const wristRoll=pad.flat ? (pad.wrist*.45*d) : (pad.wrist*1.15*d);
+    const basePitch=(effectiveFlex-.25)*.35*d + pad.wrist*.32 - overheadRatio*.45*d;
+    const wristPitch=pad.flat ? (-Math.PI*0.46*d + pad.wrist*.18) : basePitch;
+
+    p.pg.position.set(pad.x,pad.y+jy+.06,effectiveZ);
+    p.pg.rotation.z=-clamp(pad.vx*.06,-.5,.5)*d + wristRoll;
+    p.pg.rotation.x=wristPitch;
+
+    // 1. Prawa ręka (trzymająca rakietkę) - sztywne długości członów (.56 + .54) oraz płynne odsunięcie od tułowia i głowy (bez blokowania ruchu na boki)
+    const L1=.56,L2=.54,MAX_ARM=L1+L2-.02;
+    const rShoulder=V(bodyPos.x+.22*d,1.52+jy,bodyPos.z);
+    const desiredHand=V(pad.x,pad.y-.04,effectiveZ+d*.05);
+    const toHand=desiredHand.clone().sub(rShoulder);
+    if(toHand.length()>MAX_ARM){
+      toHand.setLength(MAX_ARM);
+    }
+    const rHand=rShoulder.clone().add(toHand);
+    // Jeśli dłoń/rakietka znajduje się na wysokości tułowia lub głowy, omiń bryłę ciała na zewnątrz
+    if(rHand.y>0.82 && rHand.y<1.90){
+      const dxBody=rHand.x-bodyPos.x;
+      const dzBody=rHand.z-bodyPos.z;
+      const horizDist=Math.hypot(dxBody,dzBody);
+      const minBodyClearance=.28;
+      if(horizDist<minBodyClearance){
+        if(horizDist<1e-4){
+          rHand.x=bodyPos.x+.24*d;
+          rHand.z=bodyPos.z-d*.16;
+        }else{
+          const push=(minBodyClearance-horizDist)/horizDist;
+          rHand.x+=dxBody*push;
+          rHand.z+=dzBody*push;
+        }
+        const reClamped=rHand.clone().sub(rShoulder);
+        if(reClamped.length()>MAX_ARM){
+          reClamped.setLength(MAX_ARM);
+          rHand.copy(rShoulder).add(reClamped);
+        }
+      }
+    }
+    p.pg.position.set(rHand.x,rHand.y+jy+.10,rHand.z-d*.05);
+    p.pg.renderOrder=5;
+    p.pg.traverse(o=>{if(o.isMesh){o.renderOrder=5;o.material.depthTest=true;}});
+    const smoothRoll=-clamp(pad.vx*.015,-.22,.22)*d + wristRoll;
+    p.pg.rotation.z += (smoothRoll - p.pg.rotation.z) * .35;
+    p.pg.rotation.x += (wristPitch - p.pg.rotation.x) * (pad.flat ? .65 : .35);
+
+    const swingOut=.68+effectiveFlex*.52+extendRatio*.30;
+    const rPole=V(swingOut*d, overheadRatio>.35?.45:-.45, .34*d*(1-extendRatio*.65));
+    const rElbowPos=solveElbow(rShoulder,rHand,L1,L2,rPole);
+
+    limb(p.upperArm,rShoulder,rElbowPos);
+    p.elbowJoint.position.copy(rElbowPos);
+    limb(p.foreArm,rElbowPos,rHand);
+    p.wristJoint.position.copy(rHand);
+    p.wristJoint.rotation.z=wristRoll;
+
+    // 2. Lewa ręka (balansująca ciało podczas ruchu) - stała długość członów (.42 + .40)
+    const lShoulder=V(bodyPos.x-.22*d,1.52+jy,bodyPos.z);
+    const lDesired=V(bodyPos.x-.28*d-extendRatio*.10*d,1.08+Math.abs(pad.vx)*.025+extendRatio*.08,bodyPos.z-d*.22);
+    const lDelta=lDesired.clone().sub(lShoulder);
+    if(lDelta.length()>.80)lDelta.setLength(.80);
+    const lHand=lShoulder.clone().add(lDelta);
+    const lPole=V(-.68*d,-.45,.52*d);
+    const lElbowPos=solveElbow(lShoulder,lHand,.42,.40,lPole);
+
+    limb(p.lUpper,lShoulder,lElbowPos);
+    p.lElbow.position.copy(lElbowPos);
+    limb(p.lFore,lElbowPos,lHand);
+
+    // Kolizja postaci z obrysem stołu (blat HW x HL)
+    const bodyR=.22;
+    const minX=-(HW+bodyR),maxX=(HW+bodyR);
+    const minZ=-(HL+bodyR),maxZ=(HL+bodyR);
+    if(p.g.position.x>minX && p.g.position.x<maxX && p.g.position.z>minZ && p.g.position.z<maxZ){
+      const dLeft=Math.abs(p.g.position.x-minX);
+      const dRight=Math.abs(maxX-p.g.position.x);
+      const dFront=Math.abs(p.g.position.z-minZ);
+      const dBack=Math.abs(maxZ-p.g.position.z);
+      const m=Math.min(dLeft,dRight,dFront,dBack);
+      if(m===dLeft)p.g.position.x=minX;
+      else if(m===dRight)p.g.position.x=maxX;
+      else if(m===dFront)p.g.position.z=minZ;
+      else p.g.position.z=maxZ;
+      const reClamped=clampToCircle(p.g.position.x,p.g.position.z,BODY_MAX_R);
+      p.g.position.x=reClamped.x;
+      p.g.position.z=reClamped.z;
+      pad.bx=p.g.position.x;
+      pad.bz=p.g.position.z-d*2.4;
+    }
+  });
+}
+
+/* ---------- fizyka ---------- */
+function getServeEndlineZ(s){
+  // Dalsza krawędź własnej połowy stołu (od siatki) to linia końcowa d*(HL + 0.14)
+  return D[s] * (HL + 0.14);
+}
+function isAtServeEndline(s){
+  const p=G.pad[s],d=D[s];
+  const bodyPos=clampToCircle(p.bx,d*2.4+p.bz,BODY_MAX_R);
+  const paddleZ=bodyPos.z - d*.42;
+  const endZ=getServeEndlineZ(s);
+  // Gracz/bot musi stać przy dalszej krawędzi własnej połowy (w granicach +/-0.55m od linii końcowej)
+  const nearLine = Math.abs(paddleZ - endZ) <= 0.58 || Math.abs(bodyPos.z - endZ) <= 0.72;
+  return nearLine;
+}
+function getServeFollowPos(s){
+  const p=G.pad[s],d=D[s];
+  const bodyPos=clampToCircle(p.bx,d*2.4+p.bz,BODY_MAX_R);
+  const rightExtend=clamp((p.x-(bodyPos.x+.18*d))*d,0,1.25);
+  const extendRatio=clamp(rightExtend/.95,0,1);
+  const overheadRatio=clamp((p.y-1.45)/.95,0,1);
+  const effectiveFlex=p.flex*(1-extendRatio*.85)*(1-overheadRatio*.75);
+  const zPull=effectiveFlex*.16*(1-overheadRatio) - extendRatio*.10;
+  const effectiveZ=(bodyPos.z - d*.42) + d*zPull;
+  return{x:p.x,z:effectiveZ};
+}
+
+function tossServeBall(s){
+  const b=G.b,p=G.pad[s];
+  if(G.ph!=='serve'||G.srv!==s||G.tossActive)return;
+  if(!isAtServeEndline(s)){
+    beep(210,.08,.12);
+    return;
+  }
+  const sp=getServeFollowPos(s);
+  G.tossActive=true;
+  G.serveTimer=0;
+  G.isServeHit=true;
+  G.serveOwnBounced=false;
+  b.x=sp.x;
+  b.y=Math.max(p.y+.18,1.15);
+  b.z=sp.z;
+  b.vx=0;
+  b.vy=4.85;
+  b.vz=0;
+  b.sx=0;
+  b.sy=0;
+  beep(520,.07,.14);
+}
+
+function launch(b,vz,tz,vx){const t=Math.max(.08,(tz-b.z)/vz);b.vz=vz;b.vx=vx;b.vy=(TH+R-b.y+4.9*t*t)/t}
+function hit(s,sp,svx,svy=0,wristRot=0,wspin=0,aim){
+  const b=G.b,d=D[s],p=G.pad[s];
+  // Ścina ze skoku (Jump Smash): gdy gracz lub bot uderza w powietrzu (jumpY > 0.08) i nie jest to serwis
+  const jumpHeight=p.jumpY||0;
+  const isJumpSmash=(!G.isServeHit) && (jumpHeight > 0.08);
+
+  // ODWRÓCONA MECHANIKA SIŁY: im lżej/wolniej odbije (mały sp), tym piłka leci SZYBCIEJ/MOCNIEJ; im mocniej/szybciej machnie (duży sp), tym piłka leci SŁABIEJ/WOLNIEJ
+  const lightFactor=1-clamp(sp/4.2,0,1);
+  let pw=clamp(2.35 + Math.pow(lightFactor,1.15)*4.1 + Math.abs(wspin)*.18, 2.35, 6.6);
+  let depth=clamp(0.28 + ((pw-2.35)/4.25)*0.72, 0.28, 1.02);
+
+  if(isJumpSmash){
+    // Odbicie ze skoku daje potężne przyspieszenie i ostre ścięcie w dół głęboko na stół przeciwnika
+    const jumpBoost=clamp(jumpHeight/0.65, 0.45, 1.25);
+    pw=clamp(6.8 + jumpBoost*2.3 + Math.abs(wspin)*.22, 6.8, 9.2);
+    depth=clamp(0.72 + jumpBoost*0.36, 0.72, 1.12);
+  }
+
+  // Dolne odbicie / podcięcie (płaska paletka 2x PPM, rakietka nisko pod piłką lub ruch od dołu) + podkręcenie
+  const spinMult=s===me?getEquippedPaddle().spinMult:1.0;
+  const isUnderCut=!!p.flat || (p.y < TH + .28) || (b.y >= p.y - .04 && p.y < TH + .38) || (wristRot * d < -0.22);
+  const underCutStrength=isUnderCut ? clamp((p.flat ? 1.15 : 0) + (TH + .34 - p.y)/.34 + Math.max(0, -wristRot*d)*.85, 0.55, 1.65) : 0;
+  const lowChopFactor=clamp((1.08-p.y)/.32, 0, 1.35) + clamp((-svy)/3.2, 0, 1.1) + underCutStrength*.65;
+  const sideChopBoost=(lowChopFactor * 1.35) * (wristRot>=0?1:-1);
+  const rawSpinX=(wristRot*1.05 + wspin*.35 + svx*.18 + sideChopBoost*.55)*d*spinMult;
+  // Przy dolnym odbiciu (podcięciu) generujemy kontrolowany backspin; przy ścinie ze skoku mocny topspin dociskający piłkę
+  const jumpTopspin = isJumpSmash ? (1.15 * spinMult) : 0;
+  const rawSpinY=(svy*.22 + Math.abs(wristRot)*.45 - p.flex*.25 - underCutStrength*1.25)*spinMult + jumpTopspin;
+  const maxSx=2.1*spinMult,maxSy=2.2*spinMult;
+  b.sx=clamp(b.sx*.25 + rawSpinX, -maxSx, maxSx);
+  b.sy=clamp(b.sy*.25 + rawSpinY, -maxSy, maxSy);
+
+  // Zwiększona kontrola nad kierunkiem (hitVx), głębokością na stole (targetZ) i łukiem lotu (upwardLift)
+  const handPower=clamp(sp/4.2,0,1.2);
+  const sideCurve=b.sx*.06;
+  const paddleOffsetAim=(b.x-p.x)*2.45;
+  const swingVxAim=svx*.38;
+  const wristAim=wristRot*d*0.65;
+  const rawHitVx=aim!==undefined?aim:clamp(paddleOffsetAim + swingVxAim + wristAim - sideCurve, -1.68, 1.68);
+  // Lekka asysta celowania w obrębie stołu, żeby precyzyjne zagrania nie uciekały minimalnie na aut
+  const hitVx=aim!==undefined?aim:clamp(rawHitVx*0.92, -1.55, 1.55);
+
+  // Kontrola głębokości: podniesienie rakiety / ruch do góry wydłuża piłkę ku końcowej linii, nisko / płasko skraca za siatkę
+  const verticalAimShift=clamp((p.y - 1.12)*0.45 + svy*0.09 - (p.flat?0.24:0), -0.32, 0.36);
+  const controlledDepth=clamp(depth + verticalAimShift, 0.24, 1.18);
+
+  const underCutLift = underCutStrength * 0.88;
+  // Stabilniejszy, przewidywalny łuk lotu nad siatką oraz docisk topspinem przy wysokim uderzeniu
+  const topspinArcAdjust = b.sy > 0 ? clamp(b.sy * 0.22, 0, 0.48) : clamp(b.sy * 0.18, -0.25, 0);
+  const upwardLift = isJumpSmash
+    ? (0.14 + Math.max(0, svy)*0.10)
+    : clamp(0.42 + handPower * 0.92 + Math.max(0, svy) * 0.24 + topspinArcAdjust + underCutLift, 0.34, 1.55);
+
+  if(G.isServeHit && s===G.srv){
+    // W serwie piłka najpierw odbija się pewnie na własnej połowie serwującego z zapasem wysokości nad siatką
+    const isBotSrv = (mode==='bot' && s===1);
+    const botBounceZ = botServePlan ? botServePlan.ownBounceDist : (0.55 + Math.random() * 0.45);
+    const ownTargetZ = isBotSrv
+      ? d * clamp(botBounceZ, 0.45, 1.05)
+      : d * clamp(0.48 + (1 - clamp(handPower,0,1)) * 0.58 + verticalAimShift*0.4, 0.36, 1.12);
+    const serveSpeed = isBotSrv ? (2.85 + Math.random() * 1.15) : clamp(2.8 + handPower * 2.1, 2.6, 5.4);
+    const safeVx = isBotSrv ? clamp(hitVx * 0.55, -0.72, 0.72) : clamp(hitVx * 0.88, -1.25, 1.25);
+    launch(b, -d * serveSpeed, ownTargetZ, safeVx);
+    // Wyraźniejszy, lekki łuk serwisu, żeby boty (i gracz) zawsze przebijały nad siatką
+    b.vy += isBotSrv ? (botServePlan ? botServePlan.lift : (1.35 + Math.random() * 0.45)) : clamp(0.48 + upwardLift * 0.65, 0.55, 1.25);
+  }else{
+    launch(b,-d*pw,-d*controlledDepth,hitVx);
+    b.vy += upwardLift;
+  }
+
+  G.hitter=s;G.bn=0;G.oppBounces=0;G.lastBounceSide=-1;G.consecutiveBounces=0;G.tossActive=false;G.ownHalfBounced=[false,false];G.serveOwnBounced=false;p.cd=.26;
+  const totalSpin=Math.hypot(b.sx,b.sy);
+  if(tutActive && s===me){
+    tutState.hits++;
+    tutState.maxSpin=Math.max(tutState.maxSpin,totalSpin);
+    const highOrFlexed=(p.y>1.48)||(keys.q||keys.e)||Math.abs(p.flex-.25)>.15;
+    if(highOrFlexed)tutState.elbowHits++;
+    if(tutState.sawCamChange)tutState.camHits++;
+    renderTutHud();
+  }
+  ev.push(pw,b.sx,b.sy);fx(pw,totalSpin);
+}
+function point(w){
+  if(mode==='wall'){
+    G.mw=w;G.srv=0;G.tm=0.8;G.ph='dead';
+    return;
+  }
+  G.score[w]++;G.mw=w;G.srv=w;G.tm=1.4;G.isServeHit=false;G.serveOwnBounced=false;G.oppBounces=0;G.lastBounceSide=-1;G.consecutiveBounces=0;G.tossActive=false;
+  if(tutActive){
+    G.ph='dead';
+    return;
+  }
+  const hasWon = G.score[w]>=WIN && (G.score[w]-G.score[1-w])>=2;
+  G.ph=hasWon?'over':'dead';
+  if(G.ph==='over')setTimeout(over,1600,w)
+}
+function over(w){
+  const won=w===me;
+  let bonusTxt='';
+  if(won && mode==='bot'){
+    const reward=difficulty==='hard'?40:difficulty==='normal'?25:15;
+    awardWinCoins(reward);
+    bonusTxt=' (+'+reward+' 🪙)';
+  }
+  toMenu(won?'🏆 Wygrałeś! '+G.score[me]+' : '+G.score[1-me]+bonusTxt:'😵 Przegrałeś '+G.score[me]+' : '+G.score[1-me])
+}
+function bounce(side){
+  if(G.ph!=='play')return;
+  const ballObj=G.b;
+  G.ownHalfBounced[side]=true;
+  G.bn++;
+
+  // Przy serwie pierwsze odbicie na własnej połowie serwującego jest wymagane i dozwolone
+  if(side===G.hitter && G.isServeHit && !G.serveOwnBounced && G.bn===1){
+    G.serveOwnBounced=true;
+    G.lastBounceSide=side;
+    G.consecutiveBounces=1;
+    return;
+  }
+
+  // Jeśli był serwis, ale piłka nie odbiła się najpierw od własnej połowy serwującego -> błąd serwisu
+  if(G.isServeHit && !G.serveOwnBounced){
+    ballObj.vy=0;ballObj.vz=0;ballObj.vx=0;
+    return point(1-G.hitter);
+  }
+  G.isServeHit=false;
+
+  if(G.oppBounces>=1){
+    ballObj.vy=0;ballObj.vz=0;ballObj.vx=0;
+    return point(G.hitter);
+  }
+
+  // Jeśli w zwykłej wymianie piłka odbije się bezpośrednio od połowy uderzającego -> punkt dla przeciwnika
+  if(side===G.hitter){
+    ballObj.vy=0;ballObj.vz=0;ballObj.vx=0;
+    return point(1-G.hitter);
+  }
+
+  G.lastBounceSide=side;
+  G.consecutiveBounces=1;
+
+  // Prawidłowe 1. odbicie na połowie przeciwnika — piłka gra dalej, aż przeciwnik odbije albo spadnie na podłogę / 2. raz na stół
+  G.oppBounces++;
+}
+function step(dt){
+  const b=G.b;G.pad.forEach(p=>p.cd-=dt);
+  if(mode==='bot')bot(dt);
+  if(G.ph==='serve'){
+    const s=G.srv,d=D[s],p=G.pad[s];
+    if(mode==='bot'&&s===1){
+      if(!botServePlan){
+        const diffMode=tutActive?'easy':difficulty;
+        const spreadX=diffMode==='hard'?0.55:diffMode==='normal'?0.44:0.34;
+        const styleRoll=Math.random();
+        // Pewniejszy i wyższy serwis bota, żeby nie wpadał w siatkę ani poza stół
+        const strikeY=styleRoll<0.45?(1.26+Math.random()*.24):(1.14+Math.random()*.18);
+        const serveX=(Math.random()*2-1)*spreadX;
+        const serveZ=(Math.random()-.5)*.30;
+        const tossVy=4.95+Math.random()*0.75;
+        const wrist=(Math.random()*2-1)*(diffMode==='hard'?.75:.50);
+        const wspin=(Math.random()*2-1)*(diffMode==='hard'?2.0:1.25);
+        const effort=styleRoll<0.5?(0.75+Math.random()*.35):(1.05+Math.random()*.35);
+        const aim=(Math.random()*2-1)*(diffMode==='hard'?0.95:0.70);
+        const ownBounceDist=0.58+Math.random()*0.40;
+        const lift=1.35+Math.random()*0.45;
+        botServePlan={strikeY,serveX,serveZ,tossVy,wrist,wspin,effort,aim,ownBounceDist,lift,tossDelay:0.45+Math.random()*.45};
+      }
+      // Pozycja bazowa bota s=1 (d=-1) to z = -2.4 + p.bz, a dalsza krawędź własnej połowy to z = -(HL + 0.14) = -1.51
+      // Żeby paddleZ (-2.4 + p.bz + 0.42) było blisko -1.51, p.bz powinno wynosić około +0.47
+      const wantBz = 0.47;
+      p.bx+=(botServePlan.serveX*.75-p.bx)*7.0*dt;
+      p.bz+=(wantBz-p.bz)*7.0*dt;
+      p.x+=(botServePlan.serveX-p.x)*7.0*dt;
+      p.y+=(botServePlan.strikeY-p.y)*7.0*dt;
+      p.flex+=(.25+Math.sin(G.serveTimer*6)*.15-p.flex)*6*dt;
+      p.wrist+=(botServePlan.wrist-p.wrist)*6*dt;
+      G.tm-=dt;
+      if(!G.tossActive && isAtServeEndline(1) && G.tm<=botServePlan.tossDelay){
+        tossServeBall(1);
+        b.vy=botServePlan.tossVy;
+      }
+    }
+    const servePos=getServeFollowPos(s);
+    if(!G.tossActive){
+      b.x=servePos.x;b.y=p.y+.15;b.z=servePos.z;b.vx=b.vy=b.vz=b.sx=b.sy=0;G.pz=b.z;
+      // Jeśli gracz długo nie podrzuca PPM, po upływie czasu przechodzi do wymiany / autoserwu lub czeka na PPM
+      if(mode!=='bot' || s===0){
+        if(G.tm>0)G.tm-=dt;
+      }
+    }else{
+      G.serveTimer+=dt;
+      b.vy -= 9.8 * dt;
+      if(mode==='bot'&&s===1){
+        // Bot unosi rakietkę wyżej i uderza w zróżnicowanym punkcie lotu piłki
+        const targetHitY=botServePlan?Math.max(botServePlan.strikeY,b.y-.04):p.y+.05;
+        p.x += clamp(b.x - p.x, -4.5 * dt, 4.5 * dt);
+        p.y += clamp(targetHitY - p.y, -4.5 * dt, 4.5 * dt);
+        p.z += clamp(b.z - p.z, -4.5 * dt, 4.5 * dt);
+      }else{
+        b.x = servePos.x;
+        b.z = servePos.z;
+      }
+      b.y += b.vy * dt;
+      // Uderzenie serwisowe: wymaga realnego odbicia (ruch rakietki / trafienie w ciasnym promieniu), a nie samego zbliżenia
+      const distPaddle=Math.hypot(b.x-servePos.x,(b.y-p.y)*.85,b.z-servePos.z);
+      const botReadyToStrike = (mode==='bot'&&s===1 && G.serveTimer>.22 && Math.abs(b.y-p.y)<.22 && distPaddle<.28);
+      const playerStruckBall = (s!==1 || mode!=='bot') && (G.serveTimer>.14) && (distPaddle<.22) && (p.sp>0.35 || Math.abs(p.wspin)>0.6);
+      if(botReadyToStrike || playerStruckBall){
+        G.ph='play';
+        G.tossActive=false;
+        G.ownHalfBounced=[false,false];
+        if(mode==='bot'&&s===1){
+          const plan=botServePlan||{effort:1.1,wrist:0,wspin:0,aim:0};
+          hit(1,plan.effort*3.2,0,0,plan.wrist,plan.wspin,plan.aim);
+          botServePlan=null;
+        }else{
+          hit(s,p.sp,p.vx,p.vy,p.wrist,p.wspin);
+        }
+        return;
+      }
+      // Jeśli podrzucona piłka spadnie poniżej wysokości pasa bez uderzenia — punkt dla przeciwnika
+      if(b.y<.72){
+        G.tossActive=false;
+        point(1-s);
+      }
+    }
+    return;
+  }
+  if(G.ph==='dead'||G.ph==='over'){G.tm-=dt;if(G.ph==='dead'&&G.tm<=0){G.ph='serve';G.tm=1.2}}
+  if(G.ph==='menu')return;
+
+  const prevX=b.x,prevY=b.y,prevZ=b.z;
+
+  // W powietrzu piłka leci bez mocnego zakrzywiania — skręt pojawia się dopiero po kontakcie z połową stołu
+  const drag=Math.exp(-0.22*dt);
+  b.vx*=drag;
+  b.vz*=drag;
+  const speed=Math.hypot(b.vx,b.vy,b.vz);
+  b.vx += b.sx * speed * 0.005 * dt;
+  b.vy += b.sy * speed * 0.004 * dt - 9.8 * dt;
+  const horizSpd=Math.hypot(b.vx,b.vz);
+  const maxHorizSpd=9.6;
+  if(horizSpd>maxHorizSpd){const k=maxHorizSpd/horizSpd;b.vx*=k;b.vz*=k;}
+  b.x += b.vx * dt;
+  b.y += b.vy * dt;
+  b.z += b.vz * dt;
+  b.sx *= Math.exp(-0.28 * dt);
+  b.sy *= Math.exp(-0.28 * dt);
+
+  // Odbicie piłki tylko od zewnętrznej bariery okręgu areny (wnętrze pola bez barier)
+  const rBall=Math.hypot(b.x,b.z);
+  const maxBallR=ARENA_RADIUS-R-.04;
+  if(rBall>maxBallR){
+    const nx=b.x/rBall,nz=b.z/rBall;
+    b.x=nx*maxBallR;
+    b.z=nz*maxBallR;
+    const vn=b.vx*nx+b.vz*nz;
+    if(vn>0){
+      b.vx-=(1+.52)*vn*nx;
+      b.vz-=(1+.52)*vn*nz;
+      beep(380,.05,.08);
+    }
+  }
+
+
+  // Kolizja ze ścianą treningową w trybie 'wall'
+  if(mode==='wall' && G.ph==='play' && b.vz<0 && b.z<=WALL_Z+0.04+R && prevZ>=WALL_Z+0.04+R-0.25 && Math.abs(b.x)<=1.32 && b.y>=TH-0.05 && b.y<=TH+1.52){
+    b.z = WALL_Z + 0.04 + R;
+    // Ściana odsyła piłkę z powrotem na połowę gracza (z = +0.55..+0.95) tak, aby dało się płynnie trenować wymiany
+    const returnSpeed = clamp(Math.abs(b.vz)*0.82, 3.6, 7.2);
+    const returnTargetZ = clamp(0.55 + Math.random()*0.40, 0.45, 1.05);
+    const returnVx = clamp(-b.x*0.35 + b.vx*0.45, -1.35, 1.35);
+    launch(b, returnSpeed, returnTargetZ, returnVx);
+    b.vy += 0.35;
+    b.sx *= 0.45;
+    b.sy *= 0.45;
+    G.hitter = 1;
+    G.bn = 0;
+    G.oppBounces = 0;
+    G.lastBounceSide = -1;
+    G.consecutiveBounces = 0;
+    G.isServeHit = false;
+    G.ownHalfBounced = [false, false];
+    G.score[0]++;
+    beep(640, .06, .16);
+  }
+
+  // Kolizja z siatką na środku stołu (z = 0):
+  // - przy serwisie (G.isServeHit) trafienie w siatkę to błąd serwisu -> punkt dla przeciwnika (1 - G.hitter)
+  // - w zwykłej wymianie dotknięcie siatki daje punkt uderzającemu (G.hitter)
+  if(G.ph==='play' && Math.abs(b.x)<=HW+.15 && b.y>TH && b.y<=TH+NH+R && (prevZ*b.z<=0 || G.pz*b.z<0)){
+    const wasServe = !!G.isServeHit;
+    G.isServeHit=false;
+    b.z=prevZ<=0?-R-.004:R+.004;
+    b.vz*=-.35;
+    b.vx*=.75;
+    beep(420,.04,.07);
+    return point(wasServe ? (1 - G.hitter) : G.hitter);
+  }
+  G.pz=b.z;
+
+  // Kolizja z górną powierzchnią blatu stołu — skręt w bok ujawnia się po kontakcie z połową stołu
+  const tableBottomY=TH-TABLE_TOP_THICK;
+  if(b.y<=TH+R && prevY>=TH+R-.15 && b.vy<=0 && Math.abs(b.x)<=HW+R && Math.abs(b.z)<=HL+R){
+    b.y=TH+R;
+    const isOnHalf = Math.abs(b.x)<=HW && Math.abs(b.z)<=HL;
+    const sideKick = isOnHalf ? (b.sx * 0.45) : (b.sx * 0.12);
+    const spinBoost = b.sy * 0.16 * Math.sign(-b.vz || 1);
+    b.vy = Math.abs(b.vy) * clamp(0.66 - b.sy * 0.04, 0.48, 0.76);
+    b.vx = b.vx * 0.91 + sideKick;
+    b.vz = b.vz * 0.92 + spinBoost;
+    b.sx *= isOnHalf ? 0.55 : 0.82;
+    b.sy *= isOnHalf ? 0.65 : 0.82;
+    beep(500,.04,.08);
+    if(isOnHalf)bounce(b.z>0?0:1);
+  } else if(b.y<TH+R && b.y>tableBottomY-R && Math.abs(b.x)<HW+R && Math.abs(b.z)<HL+R){
+    // Kolizja ze spodem lub bocznymi krawędziami blatu stołu
+    const penX=(HW+R)-Math.abs(b.x);
+    const penZ=(HL+R)-Math.abs(b.z);
+    const penTop=(TH+R)-b.y;
+    const penBot=b.y-(tableBottomY-R);
+    const minPen=Math.min(penX,penZ,penTop,penBot);
+    if(minPen===penTop && b.vy<0){
+      b.y=TH+R;b.vy=Math.abs(b.vy)*.84;beep(490,.04,.07);
+    }else if(minPen===penBot && b.vy>0){
+      b.y=tableBottomY-R;b.vy=-Math.abs(b.vy)*.6;beep(320,.04,.06);
+    }else if(minPen===penX){
+      const sx=b.x>=0?1:-1;
+      b.x=sx*(HW+R);
+      if(b.vx*sx<0)b.vx=-b.vx*.72;
+      beep(360,.04,.07);
+    }else{
+      const sz=b.z>=0?1:-1;
+      b.z=sz*(HL+R);
+      if(b.vz*sz<0)b.vz=-b.vz*.72;
+      beep(360,.04,.07);
+    }
+  }
+
+  // Kolizja piłki z 4 nogami stołu
+  for(const lx of [-LEG_X,LEG_X]){
+    for(const lz of [-LEG_Z,LEG_Z]){
+      if(b.y<=TH+R){
+        const dx=b.x-lx,dz=b.z-lz;
+        const radSum=LEG_HALF+R;
+        const distSq=dx*dx+dz*dz;
+        if(distSq<radSum*radSum){
+          const dist=Math.sqrt(distSq)||.001;
+          const nx=dx/dist,nz=dz/dist;
+          b.x=lx+nx*radSum;
+          b.z=lz+nz*radSum;
+          const vn=b.vx*nx+b.vz*nz;
+          if(vn<0){
+            b.vx-=(1+.72)*vn*nx;
+            b.vz-=(1+.72)*vn*nz;
+            beep(340,.04,.07);
+          }
+        }
+      }
+    }
+  }
+  if(b.y<R){
+    b.y=R;
+    b.vy=Math.abs(b.vy)*.32;
+    b.vx*=.72;
+    b.vz*=.72;
+    b.sx*=.65;
+    b.sy*=.65;
+    if(G.ph==='play'){
+      // Punkt jest przyznawany dopiero po upadku piłki na podłogę:
+      // - jeśli piłka odbiła się wcześniej od połowy przeciwnika (G.oppBounces >= 1) i spadła na podłogę -> punkt dla uderzającego
+      // - jeśli piłka nie trafiła w połowę przeciwnika (aut / błąd serwisu) i spadła na podłogę -> punkt dla przeciwnika
+      const scoredByHitter = (G.oppBounces>=1) || (G.lastBounceSide !== -1 && G.lastBounceSide !== G.hitter);
+      return point(scoredByHitter ? G.hitter : 1-G.hitter);
+    }
+  }
+  if(G.ph==='play')for(let s=0;s<2;s++){
+    const p=G.pad[s],d=D[s];if(p.cd>0||G.hitter===s||b.vz*d<=0)continue;
+    // Zakaz odbicia piłki nad stołem, kiedy piłka nie odbiła się jeszcze od połowy tego gracza
+    const isOverTable=(Math.abs(b.x)<=HW+R)&&(Math.abs(b.z)<=HL+R)&&(b.y<=TH+.55);
+    if(isOverTable && !G.ownHalfBounced[s])continue;
+    const rightExt=clamp((p.x-(p.bx+.18*d))*d,0,1.25);
+    const overheadRatio=clamp((p.y-1.45)/.95,0,1);
+    const effFlex=p.flex*(1-clamp(rightExt/.95,0,1)*.85)*(1-overheadRatio*.75);
+    const effZ=(p.z+p.bz)+d*(effFlex*.22*(1-overheadRatio)-clamp(rightExt/.95,0,1)*.10);
+    // Szerszy zasięg pionowy uderzenia przy grze nad głową i w wyskoku (uwzględnia p.jumpY)
+    const padHitY=p.y+(p.jumpY||0);
+    if(Math.hypot(b.x-p.x,(b.y-padHitY)*(p.flat?.55:.72),b.z-effZ)<(p.flat?.40:.36)){
+      if(mode==='bot'&&s===1){
+         const diffMode=tutActive?'easy':difficulty;
+         const oppX=G.pad[0].bx;
+         // IQ bota: celuje w stronę przeciwną do pozycji gracza z lekkim marginesem bezpieczeństwa przed autem
+         const smartDir = oppX > 0.12 ? -1 : (oppX < -0.12 ? 1 : (Math.random()<.5?-1:1));
+         const edgeSafe = diffMode==='hard'?0.52:diffMode==='normal'?0.44:0.34;
+         const spreadNoise = diffMode==='hard'?0.22:diffMode==='normal'?0.38:0.55;
+         const aim = clamp(smartDir*(0.28 + Math.random()*edgeSafe) + (Math.random()-.5)*spreadNoise, -0.68, 0.68);
+         // Umiarkowana siła odbicia, żeby piłka miała dobry łuk i rzadziej leciała za stół
+         const effort = diffMode==='easy'?(0.48+Math.random()*0.25):diffMode==='hard'?(0.78+Math.random()*0.24):(0.64+Math.random()*0.24);
+         const smartSpin = clamp(-aim*0.75 + (Math.random()-.5)*0.45, -1.1, 1.1);
+         hit(1,effort*4.2,0,0,p.wrist,smartSpin,aim);
+       }
+      else hit(s,p.sp,p.vx,p.vy,p.wrist,p.wspin)
+    }}
+}
+function bot(dt){
+  const p=G.pad[1],b=G.b;
+  const diffMode=tutActive?'easy':difficulty;
+  // Powrót do pozycji wyczekiwania na środku swojej strefy, gdy piłka leci w stronę gracza
+  let tx=0,ty=1.08,tz=0.18,tflex=.28,twrist=0;
+  if(G.ph==='play'&&b.vz<0){
+    // Symulacja krótkiego kroku lotu piłki, aby lepiej przewidzieć tor z uwzględnieniem grawitacji i odbicia
+    let simX=b.x,simY=b.y,simZ=b.z,simVx=b.vx,simVy=b.vy,simVz=b.vz;
+    const targetPlaneZ=p.z+p.bz;
+    const iqFactor=diffMode==='hard'?0.95:diffMode==='normal'?0.72:0.45;
+    botErr+=(Math.sin(performance.now()*0.004)*0.12*(1-iqFactor) - botErr)*3*dt;
+    for(let stepI=0;stepI<36 && simVz<0 && simZ>targetPlaneZ;stepI++){
+      const hDt=0.025;
+      simVy-=9.8*hDt;
+      simX+=simVx*hDt;
+      simY+=simVy*hDt;
+      simZ+=simVz*hDt;
+      if(simY<=TH+R && simVy<0 && Math.abs(simX)<=HW+R && Math.abs(simZ)<=HL+R){
+        simY=TH+R;
+        simVy=Math.abs(simVy)*0.66;
+      }
+    }
+    tx=clamp(simX + botErr*(1.1-iqFactor*0.6), -0.82, 0.82);
+    ty=clamp(simY, 0.88, 1.48);
+    // Inteligentne pozycjonowanie w głąb: przy niskiej piłce lekko do przodu, przy wysokiej lekko w tył
+    tz=clamp((simY>1.25?0.35:-0.15) + (Math.abs(tx)-0.45)*0.2, -0.25, 0.45);
+    tflex=clamp(.52-Math.abs(tx-p.bx)*.42,.08,.65);
+    twrist=clamp(-tx*.5,-1,1);
+  }else if(G.ph==='play'){
+    // Gdy piłka leci do gracza, bot przesuwa się lekko w stronę środka, by mieć krótszą drogę do obu stron
+    tx=clamp(b.x*0.35, -0.55, 0.55);
+    ty=1.12;
+    tz=0.22;
+  }
+  const diffSpd=tutActive?2.2:(diffMode==='hard'?3.45:diffMode==='normal'?2.75:2.2);
+  p.x+=clamp(tx-p.x,-diffSpd*dt,diffSpd*dt);
+  p.y+=clamp(ty-p.y,-(diffSpd*0.95)*dt,(diffSpd*0.95)*dt);
+  p.bx=clamp(p.x*.72,-3.8,3.8);
+  p.bz+=(tz-p.bz)*4.0*dt;
+  p.flex+=(tflex-p.flex)*6*dt;
+  p.wrist+=(twrist-p.wrist)*6*dt;
+  // Skok bota tylko gdy piłka jest bardzo wysoko nad stołem (szansa na ścinę) i na rozsądnym dystansie
+  if(G.ph==='play'&&b.vz<0&&p.grounded&&ty>1.36&&Math.abs(b.z-p.z)<1.15&&Math.random()<(diffMode==='hard'?2.1:1.1)*dt){
+    p.jumpVy=4.7;
+    p.grounded=false;
+  }
+  if(!p.grounded||p.jumpY>0){
+    p.jumpVy-=16.5*dt;
+    p.jumpY+=p.jumpVy*dt;
+    if(p.jumpY<=0){
+      p.jumpY=0;
+      p.jumpVy=0;
+      p.grounded=true;
+    }
+  }
+}
+function updateMine(dt){
+   const p=G.pad[me],d=D[me];
+   const left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright;
+   // W / Strzałka w górę = postać wraz z rakietką do przodu (w stronę stołu, -d w Z); S / Strzałka w dół = w tył (+d w Z)
+   const fwd=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+   const flexIn=keys.e;
+   const flexOut=keys.q;
+   const wristTurn=((keys.f?1:0)-(keys.r?1:0))*d;
+   const axis=((right?1:0)-(left?1:0))*d;
+   p.px=p.x;p.py=p.y;
+
+   const prevBx=p.bx,prevBz=p.bz;
+
+   // 1. Ruch postaci na boki (A / D) oraz w przód i w tył (W / S)
+   p.bvx=clamp(p.bvx+axis*10.5*dt,-2.8,2.8);
+   if(!axis)p.bvx*=Math.exp(-7*dt);
+   p.bx+=p.bvx*dt;
+
+   p.bvz=clamp(p.bvz+fwd*8.0*dt,-2.4,2.4);
+   if(!fwd)p.bvz*=Math.exp(-8*dt);
+   p.bz-=p.bvz*d*dt;
+
+   const clampedBody=clampToCircle(p.bx,d*2.4+p.bz,BODY_MAX_R);
+   p.bx=clampedBody.x;
+   p.bz=(clampedBody.z-d*2.4);
+
+   const deltaBx=p.bx-prevBx;
+   p.x+=deltaBx;
+
+   // 2. Sterowanie rakietką w czasie rzeczywistym telefonem (gdy połączony) lub kursorem myszy
+   const hasPhone=phoneState.enabled && phoneState.conn && phoneState.conn.open;
+   const hasAim=hasPhone || pointer.active;
+   const aimNx=hasPhone?phoneState.nx:(pointer.active?pointer.nx:0);
+   const aimNy=hasPhone?phoneState.ny:(pointer.active?pointer.ny:0);
+   const offsetFromBody=hasAim?clamp(aimNx*1.45*d,-1.15,REACH):0.25*d;
+   const targetX=clamp(p.bx+offsetFromBody,p.bx-1.15,p.bx+REACH);
+   const targetY=hasAim?clamp(1.25+aimNy*1.02,.48,2.28):1.05;
+
+   const stepX=clamp((targetX-p.x)*Math.min(1,26*dt),-9.0*dt,9.0*dt);
+   const stepY=clamp((targetY-p.y)*Math.min(1,26*dt),-9.0*dt,9.0*dt);
+
+   p.vx=stepX/Math.max(dt,.004);
+   p.vy=stepY/Math.max(dt,.004);
+   p.x+=stepX;
+   p.y+=stepY;
+   p.sp=Math.hypot(p.vx,p.vy);
+
+   // 3. Obrót nadgarstka (Telefon / R / F lub PPM + ruch myszy)
+   if(hasPhone){
+     p.wrist=clamp(phoneState.wrist,-1,1);
+     p.wspin=clamp(phoneState.wspin,-7,7);
+   }else if(wristTurn){
+     p.wspin=clamp(p.wspin+wristTurn*14*dt,-7,7);
+     p.wrist=clamp(p.wrist+wristTurn*2.4*dt,-1,1);
+   }else{
+     p.wspin*=Math.exp(-9*dt);
+     if(!pointer.rmb)p.wrist*=Math.exp(-3.2*dt);
+   }
+
+   // 4. Zginanie łokcia (Q / E)
+   if(flexIn)p.flex=clamp(p.flex+1.8*dt,0,1);
+   if(flexOut)p.flex=clamp(p.flex-1.8*dt,0,1);
+
+   // 5. Skakanie (Spacja)
+   if(keys[' ']&&p.grounded){
+     p.jumpVy=5.2;
+     p.grounded=false;
+     beep(390,.07,.12);
+   }
+   if(!p.grounded||p.jumpY>0){
+     p.jumpVy-=16.5*dt;
+     p.jumpY+=p.jumpVy*dt;
+     if(p.jumpY<=0){
+       p.jumpY=0;
+       p.jumpVy=0;
+       p.grounded=true;
+     }
+   }
+}
+
+
+/* ---------- telefon jako paletka (PC <-> Telefon) ---------- */
+const phoneState={
+  enabled:false,
+  peer:null,
+  conn:null,
+  code:'',
+  nx:0,
+  ny:0,
+  wrist:0,
+  wspin:0,
+  vx:0,
+  vy:0,
+  lastSend:0
+};
+
+function createPeerInstance(id){
+  const opts = {
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
+      ]
+    }
+  };
+  return id ? new Peer(id, opts) : new Peer(opts);
+}
+
+function generateRoomCode(){
+  return String(Math.floor(1000 + Math.random()*9000));
+}
+
+function stopPhonePairing(){
+  phoneState.enabled=false;
+  if(phoneState.conn){try{phoneState.conn.close()}catch(_){}phoneState.conn=null;}
+  if(phoneState.peer){try{phoneState.peer.destroy()}catch(_){}phoneState.peer=null;}
+  $('phonePairBox').classList.remove('show');
+}
+
+function startPhonePairingOnPc(){
+  if(typeof Peer==='undefined'){
+    st.textContent='Brak połączenia z PeerJS — sprawdź dostęp do internetu.';
+    return;
+  }
+  stopPhonePairing();
+  const code=generateRoomCode();
+  phoneState.code=code;
+  $('phoneRoomCode').textContent=code;
+  $('phonePairStatus').textContent='Łączenie z serwerem parowania...';
+  $('phonePairBox').classList.add('show');
+
+  const peer=createPeerInstance('np3d-pad-'+code);
+  phoneState.peer=peer;
+
+  peer.on('open',()=>{
+    $('phonePairStatus').textContent='Kod gotowy: wpisz go na telefonie w trybie „📱 Kontroler (Paletka)”.';
+  });
+  peer.on('connection',conn=>{
+    phoneState.conn=conn;
+    phoneState.enabled=true;
+    $('phonePairStatus').textContent='✅ Połączono telefon! Uruchamiam grę...';
+    beep(680,.1,.16);
+    conn.on('data',msg=>{
+      if(!msg||typeof msg!=='object')return;
+      if(msg.t==='pad'){
+        phoneState.nx=clamp(Number(msg.nx)||0,-1,1);
+        phoneState.ny=clamp(Number(msg.ny)||0,-1,1);
+        phoneState.wrist=clamp(Number(msg.wrist)||0,-1,1);
+        phoneState.wspin=clamp(Number(msg.wspin)||0,-8,8);
+        phoneState.vx=clamp(Number(msg.vx)||0,-6,6);
+        phoneState.vy=clamp(Number(msg.vy)||0,-6,6);
+        if(mode){
+          const p=G.pad[me];
+          if(msg.toss && G.ph==='serve' && G.srv===me && !G.tossActive)tossServeBall(me);
+          if(msg.flatToggle){p.flat=!p.flat;beep(p.flat?340:520,.08,.16);}
+          if(msg.jump && p.grounded){p.jumpVy=5.2;p.grounded=false;beep(390,.07,.12);}
+        }
+      }
+    });
+    conn.on('close',()=>{
+      phoneState.enabled=false;
+      $('phonePairStatus').textContent='Rozłączono telefon.';
+    });
+    if(!mode){
+      setTimeout(()=>{if(!mode)begin('bot');},450);
+    }
+  });
+  peer.on('error',()=>{
+    $('phonePairStatus').textContent='Nie udało się utworzyć pokoju. Spróbuj ponownie.';
+  });
+}
+
+$('bPhone').onclick=()=>startPhonePairingOnPc();
+$('bPhoneCancel').onclick=()=>stopPhonePairing();
+
+// Tryb kontrolera bezpośrednio na telefonie
+const mobilePad={
+  active:false,
+  peer:null,
+  conn:null,
+  baseBeta:null,
+  baseGamma:null,
+  curBeta:0,
+  curGamma:0,
+  wrist:0,
+  prevWrist:0,
+  accX:0,
+  accY:0,
+  pendingJump:false,
+  pendingToss:false,
+  pendingFlat:false,
+  timer:null
+};
+
+async function enablePhoneSensors(){
+if(!window.isSecureContext){
+    $('phonePadStatus').textContent='Wymagane połączenie HTTPS dla czujników telefonu.';
+  }
+  try{
+    if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
+      await DeviceOrientationEvent.requestPermission();
+    }
+  }catch(_){}
+  try{
+    if(typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function'){
+      await DeviceMotionEvent.requestPermission();
+    }
+  }catch(_){}
+
+  window.addEventListener('deviceorientation',e=>{
+    if(!mobilePad.active)return;
+    const beta=typeof e.beta==='number'?e.beta:0;
+    const gamma=typeof e.gamma==='number'?e.gamma:0;
+    if(mobilePad.baseBeta===null)mobilePad.baseBeta=beta;
+    if(mobilePad.baseGamma===null)mobilePad.baseGamma=gamma;
+    mobilePad.curBeta=beta-mobilePad.baseBeta;
+    mobilePad.curGamma=gamma-mobilePad.baseGamma;
+    mobilePad.wrist=clamp(mobilePad.curGamma/35,-1,1);
+  });
+
+  window.addEventListener('devicemotion',e=>{
+    if(!mobilePad.active)return;
+    const acc=e.acceleration || e.accelerationIncludingGravity;
+    if(!acc)return;
+    const ax=clamp((acc.x||0)/8,-1,1);
+    const ay=clamp((acc.y||0)/8,-1,1);
+    mobilePad.accX=mobilePad.accX*.7+ax*.3;
+    mobilePad.accY=mobilePad.accY*.7+ay*.3;
+  });
+}
+
+function openPhoneControllerMode(){
+  mobilePad.active=true;
+  $('phonePadUi').classList.add('show');
+}
+
+function closePhoneControllerMode(){
+  mobilePad.active=false;
+  if(mobilePad.timer){clearInterval(mobilePad.timer);mobilePad.timer=null;}
+  if(mobilePad.conn){try{mobilePad.conn.close()}catch(_){}mobilePad.conn=null;}
+  if(mobilePad.peer){try{mobilePad.peer.destroy()}catch(_){}mobilePad.peer=null;}
+  $('phonePadUi').classList.remove('show');
+}
+
+$('phonePadExit').onclick=()=>closePhoneControllerMode();
+$('phoneCalBtn').onclick=()=>{
+  mobilePad.baseBeta=null;
+  mobilePad.baseGamma=null;
+  mobilePad.accX=0;
+  mobilePad.accY=0;
+  beep(600,.07);
+};
+$('phoneServeBtn').onclick=()=>{mobilePad.pendingToss=true;beep(520,.07);};
+$('phoneFlatBtn').onclick=()=>{mobilePad.pendingFlat=true;beep(460,.07);};
+$('phoneJumpBtn').onclick=()=>{mobilePad.pendingJump=true;beep(390,.07);};
+
+$('phoneConnectBtn').onclick=async()=>{
+  const code=($('phoneCodeInput').value||'').replace(/\D/g,'').slice(0,6);
+  if(code.length<4){
+    $('phonePadStatus').textContent='Wpisz 4-cyfrowy kod z ekranu komputera.';
+    return;
+  }
+  if(typeof Peer==='undefined'){
+    $('phonePadStatus').textContent='Brak połączenia z PeerJS.';
+    return;
+  }
+  await enablePhoneSensors();
+  $('phonePadStatus').textContent='Łączenie z komputerem...';
+  if(mobilePad.peer){try{mobilePad.peer.destroy()}catch(_){}}
+  const peer=createPeerInstance();
+  mobilePad.peer=peer;
+  peer.on('open',()=>{
+    const conn=peer.connect('np3d-pad-'+code);
+    mobilePad.conn=conn;
+    conn.on('open',()=>{
+      $('phonePadStatus').textContent='✅ Połączono! Ruszaj telefonem';
+      $('phoneJoinForm').style.display='none';
+      $('phoneLiveControls').style.display='flex';
+      beep(720,.1);
+      if(mobilePad.timer)clearInterval(mobilePad.timer);
+      mobilePad.timer=setInterval(()=>{
+        if(!conn.open)return;
+        const nx=clamp((mobilePad.curGamma/28) + mobilePad.accX*.55, -1, 1);
+        const ny=clamp(-(mobilePad.curBeta/28) + mobilePad.accY*.55, -1, 1);
+        const wspin=clamp((mobilePad.wrist - mobilePad.prevWrist)*28, -8, 8);
+        mobilePad.prevWrist=mobilePad.wrist;
+
+        const dot=$('phoneDot');
+        if(dot){
+          dot.style.left=(50 + nx*38)+'%';
+          dot.style.top=(50 - ny*38)+'%';
+        }
+        $('phoneSensorReadout').textContent='Pozycja: '+Math.round(nx*100)+'%, '+Math.round(ny*100)+'% · Nadgarstek: '+Math.round(mobilePad.wrist*65)+'°';
+
+        conn.send({
+          t:'pad',
+          nx,
+          ny,
+          wrist:mobilePad.wrist,
+          wspin,
+          vx:mobilePad.accX*4,
+          vy:mobilePad.accY*4,
+          toss:mobilePad.pendingToss,
+          flatToggle:mobilePad.pendingFlat,
+          jump:mobilePad.pendingJump
+        });
+        mobilePad.pendingToss=false;
+        mobilePad.pendingFlat=false;
+        mobilePad.pendingJump=false;
+      }, 30);
+    });
+    conn.on('close',()=>{$('phonePadStatus').textContent='Rozłączono z komputerem.';});
+  });
+  peer.on('error',()=>{$('phonePadStatus').textContent='Błąd połączenia. Sprawdź kod i sieć.';});
+};
+
+// Dodaj szybki przycisk w menu do otwarcia widoku kontrolera na telefonie
+const phoneCtrlSwitch=document.createElement('button');
+phoneCtrlSwitch.type='button';
+phoneCtrlSwitch.className='mainBtn ghost';
+phoneCtrlSwitch.textContent='📲 Tryb telefonu (Kontroler paletki)';
+phoneCtrlSwitch.onclick=openPhoneControllerMode;
+$('phonePairBox').parentNode.insertBefore(phoneCtrlSwitch, $('phonePairBox'));
+
+/* ---------- start / menu ---------- */
+function begin(m,diffOverride){
+  closeShop();
+  botServePlan=null;
+  tutActive=false;tutBox.classList.remove('show');
+  mode=m;me=0;difficulty=diffOverride||botDifficulty.value;camZoom=targetCamZoom=0;
+  Object.keys(keys).forEach(k=>keys[k]=false);
+  const isWall = (m === 'wall');
+  trainWallGroup.visible = isWall;
+  $('wallExitBtn').style.display = isWall ? 'inline-block' : 'none';
+  P.forEach((p,i)=>{
+    const hideOpp = isWall && i===1;
+    p.g.visible = !hideOpp;
+    p.upperArm.visible = !hideOpp;
+    p.elbowJoint.visible = !hideOpp;
+    p.foreArm.visible = !hideOpp;
+    p.wristJoint.visible = !hideOpp;
+    p.lUpper.visible = !hideOpp;
+    p.lElbow.visible = !hideOpp;
+    p.lFore.visible = !hideOpp;
+    p.pg.visible = !hideOpp;
+    p.g.traverse(o=>{if(o.isMesh){o.material.transparent=true;o.material.opacity=i===me?.45:1}});
+  });
+  G={pad:[mkPad(PZ),mkPad(-PZ)],b:{x:0,y:1.1,z:0,vx:0,vy:0,vz:0,sx:0,sy:0},score:[0,0],ph:'serve',tm:1.6,srv:0,hitter:0,bn:0,mw:-1,pz:0};
+  applyPaddleVisuals();
+  ui.classList.add('hide');window.focus();beep(520,.12)
+}
+function toMenu(msg){
+  tutActive=false;tutBox.classList.remove('show');
+  trainWallGroup.visible=false;
+  $('wallExitBtn').style.display='none';
+  P.forEach(p=>{
+    p.g.visible=p.upperArm.visible=p.elbowJoint.visible=p.foreArm.visible=p.wristJoint.visible=p.lUpper.visible=p.lElbow.visible=p.lFore.visible=p.pg.visible=true;
+  });
+  botServePlan=null;
+  mode=null;G.ph='menu';renderShop();applyPaddleVisuals();ui.classList.remove('hide');
+  $('bWall').style.display=bTut.style.display=bBot.style.display=$('bShop').style.display='block';
+  st.textContent=msg||'';$('msg').textContent=''
+}
+$('bWall').onclick=()=>{closeShop();begin('wall')};
+$('wallExitBtn').onclick=()=>toMenu('');
+bTut.onclick=()=>{closeShop();startTutorial()};
+bBot.onclick=()=>{closeShop();begin('bot')};
+const shopUi=$('shopUi');
+function openShop(){renderShop();shopUi.classList.add('show');beep(540,.08)}
+function closeShop(){shopUi.classList.remove('show');beep(420,.07)}
+$('bShop').onclick=openShop;
+$('shopClose').onclick=closeShop;
+shopUi.addEventListener('click',e=>{if(e.target===shopUi)closeShop()});
+const rulesUi=$('rulesUi');
+$('bRules').onclick=()=>{rulesUi.style.display='flex';beep(540,.08)};
+$('rulesClose').onclick=()=>{rulesUi.style.display='none';beep(420,.07)};
+rulesUi.addEventListener('click',e=>{if(e.target===rulesUi){rulesUi.style.display='none';beep(420,.07)}});
+
+
+/* ---------- render ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.033,(now-last)/1000||.016);last=now;
+  if(mode){
+    updateMine(dt);
+    step(dt/2);
+    step(dt/2);
+    ev=[];
+
+    if(tutActive){
+      const curStep=TUT_STEPS[tutIdx];
+      if(curStep.metric()>=curStep.target){
+        tutState.stepAdvanceTimer+=dt;
+        if(tutState.stepAdvanceTimer>=1.1){
+          tutState.stepAdvanceTimer=0;
+          if(tutIdx<TUT_STEPS.length-1)setTutStep(tutIdx+1,true);
+          else exitTutorial(true);
+        }
+      }else{
+        tutState.stepAdvanceTimer=0;
+      }
+    }
+  }
+  const b=G.b;
+  ball.position.set(b.x,b.y,b.z);
+  // Wizualny obrót piłki wynikający z rotacji bocznej i góra/dół
+  ball.rotation.y += b.sx * 16 * dt;
+  ball.rotation.x += b.sy * 16 * dt;
+
+  trailPoints.unshift(V(b.x,b.y,b.z));
+  if(trailPoints.length>trail.length)trailPoints.pop();
+  trail.forEach((t,i)=>{const q=trailPoints[Math.min(i,trailPoints.length-1)];if(q)t.position.copy(q);});
+  const d=D[me],mp=G.pad[me];shake*=.88;
+  camZoom+=(targetCamZoom-camZoom)*Math.min(1,12*dt);
+  const bxm=P[me].g.position.x,bzm=P[me].g.position.z-d*2.4;
+  // W widoku pierwszej osoby lekko podnieś rakietkę i wyprowadź ją przed/obok tułowia, aby była zawsze dobrze widoczna w kadrze FPP
+  if(camZoom>0.25 && mode && !(phoneState.enabled && phoneState.conn && phoneState.conn.open)){
+    const minFppY=1.24+camZoom*.12;
+    if(mp.y<minFppY)mp.y+=(minFppY-mp.y)*Math.min(1,10*dt*camZoom);
+    const desiredFppX=bxm+.36*d+pointer.nx*.48*d;
+    mp.x+=(desiredFppX-mp.x)*Math.min(1,8*dt*camZoom);
+  }
+  placePlayers();
+  const tppX=bxm*.8;
+  const fppX=bxm;
+  const tppY=1.95;
+  const fppY=1.72;
+  const tppZ=d*3.45+bzm*.75;
+  const fppZ=d*2.36+bzm;
+  const camX=tppX+(fppX-tppX)*camZoom+(Math.random()-.5)*shake*(1-camZoom*.65);
+  const camY=tppY+(fppY-tppY)*camZoom+(mp.jumpY||0)*.65+(Math.random()-.5)*shake*(1-camZoom*.65);
+  const camZ=tppZ+(fppZ-tppZ)*camZoom;
+  cam.position.set(camX,camY,camZ);
+
+  const lookTppX=mp.x*.25,lookFppX=mp.x*.65;
+  const lookTppY=.9,lookFppY=1.18;
+  const lookTppZ=-d*.4,lookFppZ=-d*1.4;
+  cam.lookAt(
+    lookTppX+(lookFppX-lookTppX)*camZoom,
+    lookTppY+(lookFppY-lookTppY)*camZoom,
+    lookTppZ+(lookFppZ-lookTppZ)*camZoom
+  );
+
+  const targetFov=62+14*camZoom;
+  if(Math.abs(cam.fov-targetFov)>.05){cam.fov=targetFov;cam.updateProjectionMatrix()}
+
+  rd.render(sc,cam);
+  $('sc').textContent=mode==='wall'?('🧱 Ściana: '+G.score[0]):(G.score[me]+' : '+G.score[1-me]);
+  const m=$('msg');
+  const serveReady = (G.srv!==me) || isAtServeEndline(me);
+  m.textContent=G.ph==='serve'?(G.srv===me?(G.tossActive?'UDERZ PIŁKĘ!':(serveReady?'PPM – podrzuć piłkę':'Podejdź do dalszej krawędzi stołu (Lewy analog / W,S)')):'Serwis przeciwnika'):G.ph==='dead'||G.ph==='over'?(G.mw===me?'Punkt dla Ciebie!':'Punkt dla przeciwnika'):'';
+  const effortPct=clamp(G.pad[me].sp/4.2*100,0,100);
+  $('pf').style.width=effortPct+'%';
+  $('spinfo').textContent='Podkręcenie: '+Math.hypot(b.sx,b.sy).toFixed(1)+' · Nadgarstek: '+Math.round(mp.wrist*65)+'°'+(mp.flat?' · PALETKA PŁASKO (2x PPM)':'');
+  const isSmashPw=lastPw>=6.75;
+  $('pt').textContent=lastPw?(isSmashPw?'🔥 ŚCINA ZE SKOKU! ('+Math.round(lastPw*3.6)+' km/h)':'Siła uderzenia: '+Math.round(effortPct)+'% ('+Math.round(lastPw*3.6)+' km/h)'):'Lekki/wolny ruch = mocniej · Szybki/mocny ruch = słabiej · Skok (Spacja) = Ścina!';
+  requestAnimationFrame(frame);
+}
+renderShop();
+applyPaddleVisuals();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
